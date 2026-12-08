@@ -26,18 +26,18 @@
         <div class="brand-gem">💎</div>
         <div>
           <h1 class="brand-title">TERINGO <span>S.L.U.</span></h1>
-          <p class="brand-sub">Trading Internacional de Perfumería y Cosmética · Cognitive Engine v2.1</p>
+          <p class="brand-sub">Demo de clasificación local. Usa datos ficticios. El historial se borra al salir.</p>
         </div>
       </div>
 
       <div class="header-telemetry">
         <div class="telemetry-pill" id="ollamaStatusPill">
           <span class="status-dot pulsing"></span>
-          <span id="ollamaStatusText">Ollama: qwen3.5:4b</span>
+          <span id="ollamaStatusText">Reglas locales · sin conexión a IA</span>
         </div>
         <div class="telemetry-pill" id="memoryPill">
           <span class="pill-icon">🧠</span>
-          <span id="memoryCountText">0 Patrones Aprendidos</span>
+          <span id="memoryCountText">0 borradores aprobados</span>
         </div>
         <div class="telemetry-pill" id="audioToggleBtn" title="Activar/Desactivar Audio Espacial Háptico">
           <span class="pill-icon">🔊</span>
@@ -49,24 +49,24 @@
     <!-- Métricas Clave de Operaciones -->
     <section class="metrics-grid">
       <div class="metric-card glass-card">
-        <div class="metric-label">Tiempo Ahorrado</div>
-        <div class="metric-value" id="valSavedHours">14.2 <span class="metric-unit">hrs</span></div>
-        <div class="metric-trend positive">↑ 98% Automatizado</div>
+        <div class="metric-label">Mensajes analizados</div>
+        <div class="metric-value" id="valSavedHours">0</div>
+        <div class="metric-trend positive">Solo esta sesión</div>
       </div>
       <div class="metric-card glass-card">
-        <div class="metric-label">Triage de Emergencias</div>
-        <div class="metric-value text-crimson" id="valCriticalCount">3 <span class="metric-unit">críticos</span></div>
-        <div class="metric-trend text-crimson">Respuesta < 2 min</div>
+        <div class="metric-label">Mensajes urgentes</div>
+        <div class="metric-value text-crimson" id="valCriticalCount">0</div>
+        <div class="metric-trend text-crimson">Por señales en el texto</div>
       </div>
       <div class="metric-card glass-card">
-        <div class="metric-label">Pedidos B2B Procesados</div>
-        <div class="metric-value text-amber" id="valB2bOrders">28 <span class="metric-unit">lotes</span></div>
-        <div class="metric-trend positive">Grasse · París · Dubai</div>
+        <div class="metric-label">Pedidos y logística</div>
+        <div class="metric-value text-amber" id="valB2bOrders">0</div>
+        <div class="metric-trend positive">Solo esta sesión</div>
       </div>
       <div class="metric-card glass-card">
-        <div class="metric-label">Precisión Cognitiva</div>
-        <div class="metric-value text-emerald" id="valAccuracy">99.4%</div>
-        <div class="metric-trend positive">Few-Shot In-Context</div>
+        <div class="metric-label">Tiempo del último análisis</div>
+        <div class="metric-value text-emerald" id="valAccuracy">—</div>
+        <div class="metric-trend positive">Ejecución en el navegador</div>
       </div>
     </section>
 
@@ -121,22 +121,22 @@
               <h2>Diagnóstico & Salida Ejecutiva</h2>
             </div>
             <div class="status-badge-container">
-              <span class="frontier-badge badge-class" id="badgeClassification">📌 Acciones / Tareas</span>
-              <span class="frontier-badge badge-priority" id="badgePriority">🚨 CRÍTICO / IMPORTANTE</span>
+              <span class="frontier-badge badge-class" id="badgeClassification">Sin clasificar</span>
+              <span class="frontier-badge badge-priority" id="badgePriority">Sin prioridad</span>
             </div>
           </div>
 
           <!-- Próxima Acción Inmediata -->
           <div class="action-banner glass-subcard">
             <div class="banner-title">⚡ PRÓXIMA ACCIÓN DICTADA:</div>
-            <div class="banner-text" id="textNextAction">Verificar disponibilidad de lotes en almacén y despachar antes de las 14:00.</div>
+            <div class="banner-text" id="textNextAction">Analiza un correo para ver la próxima acción.</div>
           </div>
 
           <!-- Pestañas de Vista: Borrador Oficial vs Monólogo Deductivo (<think>) -->
           <div class="tab-switcher">
             <button class="view-tab active" data-view="draft">✉️ Borrador de Respuesta</button>
-            <button class="view-tab" data-view="thought">🧠 Razonamiento Deductivo (<span id="thoughtTime">0.8s</span>)</button>
-            <button class="view-tab" data-view="memory">🧬 Memoria Few-Shot (<span id="memoryMatches">1 match</span>)</button>
+            <button class="view-tab" data-view="thought">🧠 Criterio de clasificación (<span id="thoughtTime">—</span>)</button>
+            <button class="view-tab" data-view="memory">🧬 Coincidencias (<span id="memoryMatches">0</span>)</button>
           </div>
 
           <!-- Contenido: Borrador -->
@@ -144,7 +144,7 @@
             <div class="draft-wrapper">
               <div class="draft-subject-bar">
                 <span class="label">Asunto:</span>
-                <input type="text" id="draftSubject" class="glass-inline-input" value="Re: URGENT: PO-2026/880 Creed & Tom Ford allocation">
+                <input type="text" id="draftSubject" class="glass-inline-input">
               </div>
               <textarea id="draftBody" class="glass-textarea draft-area" rows="8" spellcheck="false"></textarea>
             </div>
@@ -155,16 +155,16 @@
             <div class="thought-wrapper">
               <div class="thought-header">
                 <span class="dot green"></span>
-                <span>Inferencia en Cadena de Pensamiento (Chain-of-Thought)</span>
+                <span>Resumen de las reglas aplicadas</span>
               </div>
-              <pre class="thought-terminal" id="thoughtTerminal">Iniciando deducción formal...</pre>
+              <pre class="thought-terminal" id="thoughtTerminal">Aún no se ha analizado ningún correo.</pre>
             </div>
           </div>
 
-          <!-- Contenido: Memoria Few-Shot -->
+          <!-- Contenido: Coincidencias -->
           <div class="view-pane" id="paneMemory">
             <div class="memory-wrapper" id="memoryDisplay">
-              <p class="memory-hint">Los patrones aprobados previamente son recuperados semánticamente para guiar la respuesta.</p>
+              <p class="memory-hint">La demo no usa memoria de IA. La aprobación queda en el historial de esta sesión.</p>
               <div class="memory-card-list" id="memoryCardsList"></div>
             </div>
           </div>
@@ -172,8 +172,8 @@
           <!-- Barra de Acciones Finales (Human-in-the-loop) -->
           <div class="output-action-bar">
             <button class="btn-ghost" id="btnCopyDraft">📋 Copiar Borrador</button>
-            <button class="btn-accent" id="btnApproveAndLearn">🧠 Aprobar y Memorizar (Autoaprendizaje)</button>
-            <button class="btn-success" id="btnSendReply">🚀 Despachar Correo</button>
+            <button class="btn-accent" id="btnApproveAndLearn">🧠 Marcar borrador como aprobado</button>
+            <button class="btn-success" id="btnSendReply" disabled title="La demo no envía correos">Envío no conectado</button>
           </div>
         </div>
       </section>
@@ -188,7 +188,7 @@
         </div>
         <div class="history-tools">
           <input type="text" id="historyFilter" class="glass-input small" placeholder="Filtrar por cliente o asunto...">
-          <button class="btn-small" id="btnExportExcel">📊 Exportar a Excel (.xlsx)</button>
+          <button class="btn-small" id="btnExportExcel">📊 Exportar historial (CSV)</button>
           <button class="btn-small ghost" id="btnRefreshHistory">🔄 Refrescar</button>
         </div>
       </div>
@@ -217,6 +217,6 @@
   <!-- Toast Notificaciones Flotantes -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="app.js"></script>
+  <script src="app-local-v1.js"></script>
 </body>
 </html>
