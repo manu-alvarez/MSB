@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as d:
    page.on('pageerror',lambda e:errors.append(str(e)))
    page.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' else None)
    page.goto(origin+'/MSB/apps/uiep/',wait_until='networkidle')
-   expect(page.locator('#type option')).to_have_count(17);expect(page.locator('#catalog article')).to_have_count(20)
+   expect(page.locator('#type option')).to_have_count(20);expect(page.locator('#catalog article')).to_have_count(20)
    def add(t,change=None,target='api-contract',suffix=''):
     page.locator('#type').select_option(t)
     if t=='source-project':page.locator('#target').select_option(target)
@@ -39,6 +39,7 @@ with tempfile.TemporaryDirectory() as d:
    page.screenshot(path=str(OUT/'desktop.png'))
    page.set_viewport_size({'width':390,'height':844})
    add('skill-pack');add('prompt-system');add('api-platform');page.locator('#fixture-run').click();assert json.loads(page.locator('#fixture-result').inner_text())['status']==200;add('application');add('agentic-app');add('saas');add('source-project');add('source-project',lambda p:p.update(id='extension-project'),target='browser-extension',suffix='-extension')
+   add('enterprise-architecture');add('infrastructure-stack');add('deployment-architecture');
    page.locator('#wasm-generate').click();page.locator('#wasm-inspect').click();expect(page.locator('#wasm-confirm')).to_be_enabled();page.locator('#wasm-confirm').check();page.locator('#wasm-run').click();expect(page.locator('#wasm-status')).to_contain_text('completada');assert json.loads(page.locator('#wasm-output').inner_text())['value']==42
    for section in ['inicio','laboratorio','registro','wasm-lab','arquitectura']:
     page.locator('#'+section).scroll_into_view_if_needed();w=page.evaluate('({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth})');assert w['scroll']<=w['width']+1,(section,w)
@@ -51,4 +52,4 @@ for name in ['source-project','source-project-extension']:
  with tempfile.TemporaryDirectory() as d:
   with zipfile.ZipFile(OUT/(name+'.zip')) as z:z.extractall(d)
   p=pathlib.Path(d,'source');proc=subprocess.run([node,'--test'],cwd=p,check=True,capture_output=True,text=True);(OUT/(name+'-test.txt')).write_text(proc.stdout)
-(OUT/'report.json').write_text(json.dumps({'status':'pass','downloads':files,'errors':errors,'externalRequests':blocked},indent=2));print('PASS',len(files),'ZIPs, all 17 families and extension alternative')
+(OUT/'report.json').write_text(json.dumps({'status':'pass','downloads':files,'errors':errors,'externalRequests':blocked},indent=2));print('PASS',len(files),'ZIPs, all 20 families and extension alternative')

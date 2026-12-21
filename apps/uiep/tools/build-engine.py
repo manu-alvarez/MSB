@@ -17,6 +17,7 @@ with tempfile.TemporaryDirectory() as d:
  work=pathlib.Path(d)
  shutil.copyfile(app/'engine-source.ts',work/'core.ts')
  shutil.copyfile(app/'public-families.ts',work/'public-families.ts')
+ shutil.copyfile(app/'public-architecture.ts',work/'public-architecture.ts')
  for name in ('agent-skill-export.service.ts','prompt-renderer-export.service.ts','prompt-renderer-template.ts','mcp-server-export.service.ts','mcp-stdio-template.ts','rag-local-export.service.ts','rag-local-template.ts','harness-output-export.service.ts','harness-output-template.ts','source-project-builder.service.ts','source-project-template.ts','browser-extension-builder.service.ts','browser-extension-template.ts'):
   shutil.copyfile(root/'backend/src/services'/name,work/name)
  for name in ('engineering-draft.ts','engineering.ts'):

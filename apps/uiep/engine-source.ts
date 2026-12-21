@@ -209,11 +209,13 @@ export const ARTIFACT_CATALOG = [
 ];
 
 
-// Only these two declarative generators are intentionally exposed in this demo.
-export const catalog = ARTIFACT_CATALOG.map(({type,capabilities,portableExport,notes}:any)=>({type,capabilities,portableExport,notes}));
+// Native catalogue preserved; public generator support is separate.
+import {architectureTypes, architecturePreset, buildArchitecture} from "./public-architecture";
+export const catalog = ARTIFACT_CATALOG.map(({type,capabilities,portableExport,notes}:any)=>({type,capabilities,portableExport,notes,publicGenerator:capabilities.generator||architectureTypes.includes(type),publicProject:architectureTypes.includes(type)}));
 import {familyPreset,buildFamily,familyFiles} from './public-families';
-export const preset = (type:string, docs:any[]=[], target='api-contract') => familyPreset(type,docs,target);
+export const preset = (type:string, docs:any[]=[], target='api-contract') => architectureTypes.includes(type)?architecturePreset(type):familyPreset(type,docs,target);
 export async function validate(type: string, value: unknown, docs:any[]=[]) {
+  if(architectureTypes.includes(type))return buildArchitecture(type,value);
   if(!['skill-pack','prompt-system'].includes(type))return buildFamily(type,value,docs);
   const schema = type === 'skill-pack' ? SkillPackInputSchema : type === 'prompt-system' ? PromptSysInputSchema : null;
   if (!schema) return {ok:false,errors:{type:['Tipo no habilitado en este laboratorio público.']}};

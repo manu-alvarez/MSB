@@ -1,6 +1,6 @@
 # UIEP · Universal Intelligence Engineering Platform
 
-Laboratorio público de ingeniería IA (contratos UIEP P14, fuente 692962d). Cualquier visitante puede crear, validar, versionar, componer y exportar **17 familias reales de contratos** sin cuenta. Los tres tipos restantes del catálogo (enterprise-architecture, infrastructure-stack, deployment-architecture) aún no disponen de generador. No se conecta a la consola privada, modelos, herramientas del propietario ni su Mac.
+Laboratorio público de ingeniería IA (contratos UIEP P14, fuente 692962d). Cualquier visitante puede crear, validar, versionar, componer y exportar **20 familias de ingeniería** sin cuenta: 17 generadores de tipos nativos adaptados y 3 adaptadores nuevos de proyectos UES v1. Los tres últimos no son kinds independientes del registro/runtime nativo. No se conecta a la consola privada, modelos, herramientas del propietario ni su Mac.
 
 ## Qué puede hacer el visitante
 
@@ -17,11 +17,14 @@ Laboratorio público de ingeniería IA (contratos UIEP P14, fuente 692962d). Cua
 | Harness | Contrato de límites y CLI de comprobación de outputs capturados |
 | Framework / Application / Agentic application / SaaS | Componentes declarativos, referencias de sesión, políticas y/o grafo de módulos; no provisioning |
 | API platform | Contrato tipado y comprobación local de peticiones; no servicio expuesto |
+| Enterprise architecture | Proyecto UES de matriz de roles y política deny-by-default; no aplica permisos en sistemas reales |
+| Infrastructure stack | Proyecto UES y Compose declarativo con red interna, no root, sin pulls/ports/volumes y orden DAG |
+| Deployment architecture | Proyecto UES y Deployment/NetworkPolicy Kubernetes con límites conservadores; no ejecuta apply ni pulls |
 | Source project | API Contract Lab Node o extensión MV3 de notas/tareas local, ambos con código y tests; no generación arbitraria de lógica de negocio |
 
 Crea primero los artefactos referenciados (por ejemplo, dos Agents distintos → Workflow → Multi-agent system; ApiPlatform → Application → SaaS; API→SourceProject). Carga un preset para ver la estructura editable, especifica los ID/versiones, valida y registra. Los presets son ejemplos de diseño, no respuestas generadas por IA. Las referencias sin versión se rechazan cuando son ambiguas. Cada nueva edición invalida la validación. El registro es efímero y las colisiones de contenido no sobrescriben versiones. La composición utiliza referencias exactas y topoSort; su formato público no equivale a despliegue. Los archivos ZIP tienen CRC y SHA-256 por archivo.
 
-Los perfiles de modelo y herramientas externos son requisitos declarados por el usuario, no conexiones verificadas. No se ha ejecutado inferencia, ToolRegistry, agentes, autenticación, provisioning, ingesta semántica ni el sandbox de la consola privada; tampoco se expone el runtime del propietario. Los CLI portables se ejecutan solamente si el visitante decide extraerlos y seguir sus instrucciones. No pegues datos personales o claves. Los borradores permanecen en la pestaña; no hay almacenamiento persistente ni red exterior (CSP connect-src none).
+Los tres adaptadores de arquitectura utilizan el esquema nativo UES Project v1 y perfiles de configuración estrictos locales. No alteran el esquema ni añaden kinds al backend. Compose y Kubernetes se exportan como JSON/YAML válidos para revisión, sin desplegar. Los tags de imágenes son requisitos no verificados; para operar externamente, comprueba los digest y la compatibilidad con el runtime/CNI. Los perfiles de modelo y herramientas externos son requisitos declarados por el usuario, no conexiones verificadas. No se ha ejecutado inferencia, ToolRegistry, agentes, autenticación, provisioning, ingesta semántica ni el sandbox de la consola privada; tampoco se expone el runtime del propietario. Los CLI portables se ejecutan solamente si el visitante decide extraerlos y seguir sus instrucciones. No pegues datos personales o claves. Los borradores permanecen en la pestaña; no hay almacenamiento persistente ni red exterior (CSP connect-src none).
 
 ## Procedencia y reproducción
 
@@ -31,7 +34,7 @@ Desde MSB con un checkout P14 de UIEP con dependencias ya instaladas (sin descar
 ```sh
 python3 apps/uiep/tools/build-engine.py /ruta/al/checkout/UIEP/apps/uiep
 node apps/uiep/tools/smoke-families.mjs
-node --test apps/uiep/tools/public-runtime-fixtures.test.mjs
+node --test apps/uiep/tools/public-runtime-fixtures.test.mjs apps/uiep/tools/architecture.test.mjs
 EVIDENCE=/tmp/uiep-public-qa NODE_BIN=/ruta/a/node python3 apps/uiep/tools/smoke-public-all.py
 python3 apps/uiep/tools/smoke.py --output /tmp/uiep-legacy-qa --node /ruta/a/node
 ```
@@ -40,3 +43,9 @@ Las pruebas Playwright levantan un servidor temporal solo en 127.0.0.1; verifica
 ## Ejecución local WASM
 
 Además de los 17 generadores de contratos existe una mesa de ejecución numérica WebAssembly autónoma: crea módulos de suma/resta/multiplicación, importa módulos propios compatibles, valida y ejecuta exportaciones i32 en Worker efímero, con resultado y SHA-256 descargables. No admite imports, WASI, tablas, globals, start ni data; 256 KiB por módulo, memoria máxima explícita 64 MiB, 1,5 s de plazo por intento y botón de detención. No es terminal, ejecución de agentes, sandbox OS ni límite total del JIT. Consulta [WASM-PUBLIC.md](WASM-PUBLIC.md).
+
+Para comprobar estructura Compose y Kubernetes contra esquemas oficiales obtenidos por separado (sin pull de imágenes, sin cluster):
+
+```sh
+python3 apps/uiep/tools/architecture-schema-check.py /tmp/uiep-public-qa /ruta/compose-spec.json /ruta/kubernetes-v1.34-swagger.json
+```
