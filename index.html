@@ -2679,24 +2679,21 @@
   },
   {
     "id": "uiep",
-    "name": "UIEP Platform",
-    "port": 5180,
-    "tailscaleUrl": "http://100.100.2.10:5180",
-    "localUrl": "http://localhost:5180",
+    "name": "UIEP · Universal Intelligence Engineering Platform",
     "category": "devtools",
-    "type": "Next.js 15 Platform",
-    "pm2": "UIEP",
-    "description": "Plataforma de ingeniería cognitiva para gestión de entidades, agentes autónomos, autenticación y plugins en tiempo real.",
+    "type": "Laboratorio web estático · ES modules",
+    "description": "Ingeniería IA: catálogo de 20 tipos, validación de contratos, creación de skills y prompts, registro de versiones y composición con ZIP local. El runtime privado no se expone.",
     "tags": [
-      "Next.js 15",
-      "Entity Registry",
-      "Auth System",
-      "Design Engine"
+      "Engineering",
+      "Agent Skills",
+      "PromptSystem",
+      "Version Registry"
     ],
     "status": "catalogued",
     "accentColor": "#16a34a",
     "accentRgb": "22, 163, 74",
-    "staticPath": "apps/uiep/"
+    "staticPath": "apps/uiep/",
+    "publicOnly": true
   }
 ];
     // Auto-sync with live servicios.json if served over HTTP
@@ -2802,6 +2799,7 @@
 
     // Compute effective URL based on Environment
     function getServiceUrl(service) {
+      if (service.publicOnly) return service.staticPath;
       if (currentEnv === 'web') {
         if (service.webUrl) return service.webUrl;
         if (service.staticPath) return service.staticPath;
@@ -2914,7 +2912,7 @@
         const isErrored = service.status === 'errored';
         const isStopped = service.status === 'stopped';
         let statusBadgeClass = service.status === 'online' ? 'online' : 'catalogued';
-        let statusLabel = service.status === 'online' ? 'En línea (verificado)' : 'Catalogada';
+        let statusLabel = service.publicOnly ? 'Demo local' : service.status === 'online' ? 'En línea (verificado)' : 'Catalogada';
         if (isErrored) {
           statusBadgeClass = 'errored';
           statusLabel = 'Error registrado';
@@ -2944,7 +2942,7 @@
           <div>
             <div class="card-top">
               <div class="port-pill ${service.port ? '' : 'no-port'}">
-                ${service.port ? `:${service.port}` : 'DAEMON'}
+                ${service.publicOnly ? 'WEB' : service.port ? `:${service.port}` : 'DAEMON'}
               </div>
               <div class="status-badge ${statusBadgeClass}">
                 <span class="status-pulse"></span>
@@ -3054,6 +3052,12 @@
 
       document.getElementById('modalTitle').innerText = `${s.displayName || s.name} // Diagnóstico & Inspector`;
       const body = document.getElementById('modalBody');
+      if (s.publicOnly) {
+        body.replaceChildren();
+        const info=document.createElement('p'); info.textContent='Laboratorio público estático. No usa endpoints privados, modelos ni credenciales.';
+        const link=document.createElement('a'); link.href=s.staticPath; link.textContent='Abrir demo funcional ↗';
+        body.append(info,link); document.getElementById('serviceModal').classList.add('open'); return;
+      }
       const tailscale = s.tailscaleUrl || 'N/A';
       const local = s.localUrl || 'N/A';
       const cloudflare = s.cloudflareUrl || 'Sin ruta pública configurada';
