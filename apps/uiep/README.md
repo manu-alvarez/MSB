@@ -54,7 +54,7 @@ python3 apps/uiep/tools/architecture-schema-check.py /tmp/uiep-public-qa /ruta/c
 
 La edición pública adopta la identidad visual y navegación de la consola P14 (tema azul/cian de `theme.ts`, drawer 232 px, topbar, Home de tareas con aurora/retícula, nombres y rutas HashRouter de `Layout.tsx`/ `App.tsx`). Catálogo compacto en escritorio y tarjetas responsivas en móvil. Menú de cuatro entradas: Inicio, Crear, Mis proyectos y Laboratorio. Las vistas de Catálogo/Generador, Registry/Compositor/Export, Calidad/WASM/IA experimental se agrupan mediante navegación contextual. Las rutas históricas siguen resolviendo, pero los módulos no habilitados (Dives, conectores, administración privada, IA nube) no ocupan el menú ni muestran CTAs engañosos. No se incluye la API, login, servidor ni estado del entorno privado. Los iconos Material se reutilizan del paquete instalado (licencia en MATERIAL-ICONS-LICENSE.txt).
 
-Verificación adicional de navegación y diseño: `EVIDENCE=/tmp/uiep-navigation-qa python3 apps/uiep/tools/smoke-navigation.py` (4 entradas principales, pestañas contextuales, 14 rutas históricas, drawer móvil y enlaces directos).
+Verificación adicional de navegación y diseño: `EVIDENCE=/tmp/uiep-navigation-qa python3 apps/uiep/tools/smoke-navigation.py` (4 entradas principales, pestañas contextuales, 13 rutas históricas + Dive activo, drawer móvil y enlaces directos).
 
 ## IA local experimental · Laboratorio
 
@@ -65,3 +65,9 @@ Prueba integrada reproducible con peso oficial previamente descargado (sin solic
 ```sh
 EVIDENCE=/tmp/uiep-ai-qa WEIGHTS=/ruta/model_quantized.onnx python3 apps/uiep/tools/smoke-browser-ai.py
 ```
+
+## Dive guiado y recorrido de inicio
+
+Inicio ofrece cuatro objetivos claros: crear un agente, preparar un flujo, comprobar un resultado, ejecutar paso a paso. El catálogo conserva las 20 familias. El generador muestra ejemplos editables y lleva de comprobar a guardar y descargar, con indicaciones para crear referencias necesarias. Dive guiado (`#/dives`) se abre desde Inicio o Laboratorio: prepara, valida, genera y empaqueta un SkillPack o PromptSystem real en cuatro pasos confirmados. No controla otras páginas, dispositivos o software, no usa modelos ni ejecuta los artefactos generados. Ver [DIVE-PUBLIC.md](DIVE-PUBLIC.md).
+
+QA: `node --test apps/uiep/tools/dive-public.test.mjs`, `python3 apps/uiep/tools/dive-browser-smoke.py /tmp/uiep-dive-qa` y `EVIDENCE=/tmp/uiep-visitor-qa python3 apps/uiep/tools/smoke-visitor.py` (Inicio → agente → comprobar/guardar/ZIP → flujo en 390 y 1440 px).
