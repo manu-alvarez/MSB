@@ -1,6 +1,6 @@
 # UIEP · Universal Intelligence Engineering Platform
 
-Laboratorio público de ingeniería IA (contratos UIEP P14, fuente 692962d). Cualquier visitante puede crear, validar, versionar, componer y exportar **20 familias de ingeniería** sin cuenta: 17 generadores de tipos nativos adaptados y 3 adaptadores nuevos de proyectos UES v1. Los tres últimos no son kinds independientes del registro/runtime nativo. No se conecta a la consola privada, modelos de nube, herramientas del propietario ni su Mac. Conversar y Modelos ofrecen por separado una inferencia experimental en navegador.
+Laboratorio público de ingeniería IA (contratos UIEP P14, fuente 692962d). Cualquier visitante puede crear, validar, versionar, componer y exportar **20 familias de ingeniería** sin cuenta: 17 generadores de tipos nativos adaptados y 3 adaptadores nuevos de proyectos UES v1. Los tres últimos no son kinds independientes del registro/runtime nativo. No se conecta a la consola privada, modelos de nube, herramientas del propietario ni su Mac. Laboratorio ofrece por separado una inferencia experimental en navegador.
 
 ## Qué puede hacer el visitante
 
@@ -52,11 +52,11 @@ python3 apps/uiep/tools/architecture-schema-check.py /tmp/uiep-public-qa /ruta/c
 
 ## Control Center público · interfaz unificada
 
-La edición pública adopta la identidad visual y navegación de la consola P14 (tema azul/cian de `theme.ts`, drawer 232 px, topbar, Home de tareas con aurora/retícula, nombres y rutas HashRouter de `Layout.tsx`/ `App.tsx`). Catálogo compacto en escritorio y tarjetas responsivas en móvil. Generador, Registry, Compositor, Export, Quality y WASM son vistas independientes; Tus agentes, Flujos, Saber, Herramientas, IAM, Despliegues y Proyecto muestran contratos de la sesión y permiten crear versiones reales. Las secciones que requieren infraestructura conectada (Conversar, Dives, Modelos, etc.) informan explícitamente de su disponibilidad, sin simular capacidad ni pedir acceso a datos o equipo. No se incluye la API, login, servidor ni estado del entorno privado. Los iconos Material se reutilizan del paquete instalado (licencia en MATERIAL-ICONS-LICENSE.txt).
+La edición pública adopta la identidad visual y navegación de la consola P14 (tema azul/cian de `theme.ts`, drawer 232 px, topbar, Home de tareas con aurora/retícula, nombres y rutas HashRouter de `Layout.tsx`/ `App.tsx`). Catálogo compacto en escritorio y tarjetas responsivas en móvil. Menú de cuatro entradas: Inicio, Crear, Mis proyectos y Laboratorio. Las vistas de Catálogo/Generador, Registry/Compositor/Export, Calidad/WASM/IA experimental se agrupan mediante navegación contextual. Las rutas históricas siguen resolviendo, pero los módulos no habilitados (Dives, conectores, administración privada, IA nube) no ocupan el menú ni muestran CTAs engañosos. No se incluye la API, login, servidor ni estado del entorno privado. Los iconos Material se reutilizan del paquete instalado (licencia en MATERIAL-ICONS-LICENSE.txt).
 
-Verificación adicional de navegación y diseño: `EVIDENCE=/tmp/uiep-navigation-qa python3 apps/uiep/tools/smoke-navigation.py` (23 rutas, drawer móvil y enlaces directos).
+Verificación adicional de navegación y diseño: `EVIDENCE=/tmp/uiep-navigation-qa python3 apps/uiep/tools/smoke-navigation.py` (4 entradas principales, pestañas contextuales, 14 rutas históricas, drawer móvil y enlaces directos).
 
-## IA local experimental · Conversar / Modelos
+## IA local experimental · Laboratorio
 
 La sección abre una pestaña independiente conservando los borradores del Studio. SmolLM2 135M Instruct q8 ejecuta inferencia real con Transformers.js/ONNX Runtime CPU/WASM; modelo pequeño principalmente inglés, salida no validada y máximo 64 tokens. Descarga opcional del peso oficial de 137 MB, revisión y SHA-256 fijados, o selección manual de archivo que no se sube. No se descargan pesos al abrir ni se persisten mediante la aplicación; runtime y tokenizador local de ~24 MB, sin binario ONNX en el repo. El Worker bloquea egress hacia otras fuentes y se detiene/libera por decisión del visitante. El modelo puede necesitar memoria sustancial adicional, Safari/iOS, GPU y Android no verificados. No sustituye a IA cloud (aún no conectada) ni al runtime de agentes. [Ficha y licencias](browser-ai/README.md).
 

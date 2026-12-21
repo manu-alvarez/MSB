@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as d:
    browser=pw.chromium.launch(headless=True,args=['--disable-background-networking','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']);ctx=browser.new_context(viewport={'width':1440,'height':1000},service_workers='block');page=ctx.new_page();errors=[];blocked=[];requests=[]
    ctx.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else (blocked.append(r.request.url),r.abort()));ctx.on('request',lambda r:requests.append(r.url));page.on('pageerror',lambda e:errors.append(str(e)))
    page.goto(base+'/MSB/apps/uiep/#/engineering/generar');expect(page.locator('#laboratorio')).to_be_visible();page.locator('#validate').click();expect(page.locator('#generate')).to_be_enabled();page.locator('#generate').click();expect(page.locator('#download')).to_be_enabled()
-   page.evaluate("location.hash='/playground'");expect(page.locator('#local-title')).to_have_text('Conversar')
+   page.evaluate("location.hash='/engineering/ejecuciones'");expect(page.locator('#local-title')).to_have_text('Laboratorio')
    with ctx.expect_page() as ev:page.get_by_role('link', name='Abrir IA local experimental · nueva pestaña').click()
    ai=ev.value;ai.on('pageerror',lambda e:errors.append(str(e)));ai.wait_for_load_state('networkidle');assert '/browser-ai/' in ai.url;expect(ai.locator('#download')).to_be_disabled();expect(ai.locator('#run')).to_be_disabled();assert not any('model_quantized.onnx' in x for x in requests)
    expect(page.locator('#registry-count')).to_have_text('1 versión');ai.screenshot(path=str(OUT/'desktop.png'))

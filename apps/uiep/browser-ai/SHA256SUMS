@@ -1,7 +1,7 @@
-3761301b2997b79785a9fb378b8976b34572d9c450b1755666128b39fc9f8053  ./README.md
+7a8676a36e49795a840aca4be013e31861fa09c14ee5defc87b4b29d19380b0d  ./README.md
 0f0838bd30f1f021c8034618ed591eb2c94c86547fce65b0c22a5870648f42a9  ./browser-ai-worker.mjs
 96ec462d4c9957bf58a17582cab766b44823fb8ffd4dc86f3e992b7c27ab4d4f  ./browser-ai.mjs
-3e9caff9fd3fa6785cdf7b43a3163b5c65d6766dd8aadc883dcefb7da57cda80  ./index.html
+f2d014bc001a087ac2cf091847d6a9d2063bcc58975339daf0af616f2e6b85c2  ./index.html
 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  ./models/HuggingFaceTB/SmolLM2-135M-Instruct/LICENSE.Apache-2.0
 8eb740e8bbe4cff95ea7b4588d17a2432deb16e8075bc5828ff7ba9be94d982a  ./models/HuggingFaceTB/SmolLM2-135M-Instruct/config.json
 87b916edaaab66b3899b9d0dd0752727dff6666686da0504d89ae0a6e055a013  ./models/HuggingFaceTB/SmolLM2-135M-Instruct/generation_config.json

@@ -15,7 +15,7 @@ Abre el enlace a esta página independiente. No descarga modelo al abrir. Consen
 
 ## Integración pública
 
-Enlazada desde Conversar y Modelos del Control Center en `apps/uiep/browser-ai/`. Se abre en una nueva pestaña para conservar el estudio original y sus registros efímeros. La navegación de vuelta abre otra vista pública, sin trasladar datos. No incorporar pesos, ni habilitar remoteModels, ni montar endpoint privado. Asegurar MIME `application/wasm`, JS `text/javascript`, y verificar en preview HTTPS producción una única prueba sintética sin red durante generación. No cachear modelo por defecto. No confundir página experimental con IA cloud, ni dar uso profesional a la respuesta sin revisión.
+Enlazada desde Laboratorio del Control Center (los enlaces profundos Conversar y Modelos siguen disponibles) en `apps/uiep/browser-ai/`. Se abre en una nueva pestaña para conservar el estudio original y sus registros efímeros. La navegación de vuelta abre otra vista pública, sin trasladar datos. No incorporar pesos, ni habilitar remoteModels, ni montar endpoint privado. Asegurar MIME `application/wasm`, JS `text/javascript`, y verificar en preview HTTPS producción una única prueba sintética sin red durante generación. No cachear modelo por defecto. No confundir página experimental con IA cloud, ni dar uso profesional a la respuesta sin revisión.
 
 ## QA observada (21-12-2026)
 
