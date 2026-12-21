@@ -65,7 +65,7 @@ function navigate(path){if(location.hash==='#'+path)route();else location.hash=p
 const groups={
  create:{main:'/engineering',tabs:[['Catálogo','/engineering'],['Generador','/engineering/generar']]},
  projects:{main:'/engineering/registry',tabs:[['Mis artefactos','/engineering/registry'],['Compositor','/engineering/compositor'],['Exportar','/engineering/export']]},
- lab:{main:'/engineering/ejecuciones',tabs:[['Laboratorio','/engineering/ejecuciones'],['Calidad','/engineering/calidad'],['WASM','/engineering/wasm-lab']]},
+ lab:{main:'/engineering/ejecuciones',tabs:[['Herramientas','/engineering/ejecuciones'],['Calidad','/engineering/calidad'],['WASM','/engineering/wasm-lab']]},
 };
 function groupFor(path){if(path==='/')return null;if(['/engineering','/engineering/generar','/agents','/workflows','/knowledge','/tools','/integrations','/engineering/despliegues','/engineering/admin'].includes(path))return groups.create;if(['/engineering/registry','/engineering/compositor','/engineering/export','/project','/memory','/observability'].includes(path))return groups.projects;if(['/engineering/ejecuciones','/engineering/calidad','/engineering/wasm-lab','/models','/playground'].includes(path))return groups.lab;return null;}
 function renderContext(path){const group=groupFor(path),nav=$('context-nav');nav.replaceChildren();nav.hidden=!group;
