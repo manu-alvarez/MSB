@@ -49,3 +49,9 @@ Para comprobar estructura Compose y Kubernetes contra esquemas oficiales obtenid
 ```sh
 python3 apps/uiep/tools/architecture-schema-check.py /tmp/uiep-public-qa /ruta/compose-spec.json /ruta/kubernetes-v1.34-swagger.json
 ```
+
+## Control Center público · interfaz unificada
+
+La edición pública adopta la identidad visual y navegación de la consola P14 (tema azul/cian de `theme.ts`, drawer 232 px, topbar, Home de tareas con aurora/retícula, nombres y rutas HashRouter de `Layout.tsx`/ `App.tsx`). Catálogo compacto en escritorio y tarjetas responsivas en móvil. Generador, Registry, Compositor, Export, Quality y WASM son vistas independientes; Tus agentes, Flujos, Saber, Herramientas, IAM, Despliegues y Proyecto muestran contratos de la sesión y permiten crear versiones reales. Las secciones que requieren infraestructura conectada (Conversar, Dives, Modelos, etc.) informan explícitamente de su disponibilidad, sin simular capacidad ni pedir acceso a datos o equipo. No se incluye la API, login, servidor ni estado del entorno privado. Los iconos Material se reutilizan del paquete instalado (licencia en MATERIAL-ICONS-LICENSE.txt).
+
+Verificación adicional de navegación y diseño: `EVIDENCE=/tmp/uiep-navigation-qa python3 apps/uiep/tools/smoke-navigation.py` (23 rutas, drawer móvil y enlaces directos).
