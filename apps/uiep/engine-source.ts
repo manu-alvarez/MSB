@@ -1,4 +1,4 @@
-// Curated, pure subset of UIEP P9 (2c701be). No storage, provider, network or Node runtime.
+// Curated, pure subset of UIEP P14 (692962d). No storage, provider, network or Node runtime.
 
 import { z } from 'zod';
 import { API_VERSION, EntityIdSchema, SemVerSchema, PromptRenderPolicySchema, PromptFixtureSchema, validateEngineeringArtifact } from '@uiep/agent-spec';
@@ -211,8 +211,10 @@ export const ARTIFACT_CATALOG = [
 
 // Only these two declarative generators are intentionally exposed in this demo.
 export const catalog = ARTIFACT_CATALOG.map(({type,capabilities,portableExport,notes}:any)=>({type,capabilities,portableExport,notes}));
-export const preset = (type:string) => ['skill-pack','prompt-system'].includes(type) ? buildPreset(type) : null;
-export function validate(type: string, value: unknown) {
+import {familyPreset,buildFamily,familyFiles} from './public-families';
+export const preset = (type:string, docs:any[]=[], target='api-contract') => familyPreset(type,docs,target);
+export async function validate(type: string, value: unknown, docs:any[]=[]) {
+  if(!['skill-pack','prompt-system'].includes(type))return buildFamily(type,value,docs);
   const schema = type === 'skill-pack' ? SkillPackInputSchema : type === 'prompt-system' ? PromptSysInputSchema : null;
   if (!schema) return {ok:false,errors:{type:['Tipo no habilitado en este laboratorio público.']}};
   const parsed = parseErr(schema, value); if (!parsed.ok) return parsed;
@@ -225,5 +227,5 @@ export function validate(type: string, value: unknown) {
 export function portableFiles(document:any) {
   if(document.kind === 'SkillPack') return buildAgentSkillFiles(document);
   if(document.kind === 'PromptSystem') return buildPromptRendererFiles(document);
-  throw Error('Tipo no habilitado');
+  return familyFiles(document);
 }

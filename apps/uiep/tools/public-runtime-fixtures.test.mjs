@@ -1,0 +1,14 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {checkApiContract,scoreCapturedCase,scoreCapturedDataset} from '../public-runtime-fixtures.mjs';
+const a={kind:'ApiPlatform',spec:{endpoints:[{id:'calc',method:'POST',request:[{name:'value',type:'number',constraints:[{kind:'min',value:0}]},{name:'mode',type:'string',constraints:[{kind:'enum',value:'fast|safe'}]}]}]}};
+const i={endpointId:'calc',method:'POST',body:{value:42,mode:'safe',ignored:true}};
+test('deterministic contract validates, cleans declared request and no model',()=>{const r=checkApiContract(a,i);assert.equal(r.status,200);assert.equal(r.body.validated.value,42);assert.equal(r.body.validated.ignored,undefined);assert.equal(r.agentExecuted,false);assert.equal(r.serverRateLimitEnforced,false);});
+test('unknown endpoint/method and missing/bad field fail',()=>{assert.equal(checkApiContract(a,{...i,endpointId:'other'}).status,404);assert.equal(checkApiContract(a,{...i,method:'GET'}).status,405);assert.equal(checkApiContract(a,{...i,body:{value:-1}}).status,422);});
+test('agent-bound endpoint cannot masquerade as deterministic output',()=>{const b=structuredClone(a);b.spec.endpoints[0].agentBinding='agent-1';assert.equal(checkApiContract(b,i).body.error,'agent_runtime_required');});
+test('arbitrary regex rejected before evaluation',()=>{const b=structuredClone(a);b.spec.endpoints[0].request[1].constraints=[{kind:'pattern',value:'(a+)+$'}];assert.equal(checkApiContract(b,i).body.error,'pattern_requires_bounded_runner');});
+test('prototype key rejected and input size bounded',()=>{const b=structuredClone(a);b.spec.endpoints[0].request[0].name='__proto__';assert.equal(checkApiContract(b,i).status,400);assert.equal(checkApiContract(a,{...i,body:{x:'x'.repeat(70000)}}).status,400);});
+const d={kind:'EvaluationDataset',spec:{cases:[{id:'c1',expected:'capital madrid'}],thresholds:{recall:1}}};
+test('captured lexical score is deterministic, no model behavior claim',()=>{assert.deepEqual(scoreCapturedCase('capital madrid','capital madrid'),{f1:1,hit:true});const r=scoreCapturedDataset(d,{c1:'capital madrid'});assert.equal(r.ok,true);assert.equal(r.lexicalThresholdMet,true);assert.equal(r.agentExecuted,false);assert.equal(r.verdict,undefined);});
+test('missing/empty/unexpected evidence fail',()=>{assert.equal(scoreCapturedDataset(d,{}).error,'missing_output_evidence');assert.equal(scoreCapturedDataset(d,{c1:''}).error,'missing_output_evidence');assert.equal(scoreCapturedDataset(d,{c1:'capital madrid',c2:'spurious'}).error,'unexpected_output_evidence');});
+test('MRR and empty dataset fail closed',()=>{const b=structuredClone(d);b.spec.thresholds.mrr=.5;assert.equal(scoreCapturedDataset(b,{c1:'capital madrid'}).error,'mrr_requires_ranked_retrieval');b.spec.cases=[];assert.equal(scoreCapturedDataset(b,{}).error,'invalid_or_empty_dataset');});

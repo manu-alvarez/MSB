@@ -16,7 +16,8 @@ if len(esbuild)!=1 or len(zod)!=1: raise SystemExit('Expected installed esbuild 
 with tempfile.TemporaryDirectory() as d:
  work=pathlib.Path(d)
  shutil.copyfile(app/'engine-source.ts',work/'core.ts')
- for name in ('agent-skill-export.service.ts','prompt-renderer-export.service.ts','prompt-renderer-template.ts'):
+ shutil.copyfile(app/'public-families.ts',work/'public-families.ts')
+ for name in ('agent-skill-export.service.ts','prompt-renderer-export.service.ts','prompt-renderer-template.ts','mcp-server-export.service.ts','mcp-stdio-template.ts','rag-local-export.service.ts','rag-local-template.ts','harness-output-export.service.ts','harness-output-template.ts','source-project-builder.service.ts','source-project-template.ts','browser-extension-builder.service.ts','browser-extension-template.ts'):
   shutil.copyfile(root/'backend/src/services'/name,work/name)
  for name in ('engineering-draft.ts','engineering.ts'):
   shutil.copyfile(root/'apps/web/src/lib'/name,work/name)

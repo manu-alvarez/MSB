@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory() as d:
    # Cycle is rejected. Then compose a valid DAG and inspect exact references and order.
    page.locator('#dep-0').select_option('PromptSystem/prompts-de-revision@1.0.0');page.locator('#dep-1').select_option('SkillPack/pack-de-revision@1.0.0');page.locator('#compose').click();expect(page.locator('#composition-status')).to_contain_text('Ciclo de dependencias');page.locator('#dep-0').select_option('');p=download('#compose','project.zip')
    with zipfile.ZipFile(p) as z:
-    project=json.loads(z.read('project.json'));assert project['order']==['SkillPack/pack-de-revision@1.0.0','PromptSystem/prompts-de-revision@1.0.0'];assert 'artifacts/SkillPack/pack-de-revision@1.0.1.json' not in z.namelist()
+    project=json.loads(z.read('project.json'));assert project['order']==['SkillPack/pack-de-revision@1.0.0','PromptSystem/prompts-de-revision@1.0.0'];assert not any('pack-de-revision@1.0.1' in x for x in z.namelist())
    for section in ['inicio','laboratorio','registro','arquitectura']:
     page.locator('#'+section).scroll_into_view_if_needed();w=page.evaluate('({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth})');assert w['scroll']<=w['width']+1,(section,w);viewport.append({section:w});page.screenshot(path=str(OUT/f'mobile-{section}.png'),full_page=False)
    page.locator('#catalog-filter').fill('mcp-server');expect(page.locator('#catalog article')).to_have_count(1);page.reload();expect(page.locator('#registry-count')).to_have_text('0 versiones');assert not blocked and not errors and not js,(blocked,errors,js);ctx.close();browser.close()

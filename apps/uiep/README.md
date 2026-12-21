@@ -1,32 +1,42 @@
 # UIEP · Universal Intelligence Engineering Platform
 
-**Laboratorio público estático**, basado en el candidato UIEP P9 (`2c701be`). No es la consola privada, un servicio LLM ni un despliegue del runtime. El catálogo describe 20 tipos de contrato, 17 con generador en el código UIEP; las capacidades de ejecución privadas requieren recursos, autorización y configuración. No se muestran métricas de inferencia.
+Laboratorio público de ingeniería IA (contratos UIEP P14, fuente 692962d). Cualquier visitante puede crear, validar, versionar, componer y exportar **17 familias reales de contratos** sin cuenta. Los tres tipos restantes del catálogo (enterprise-architecture, infrastructure-stack, deployment-architecture) aún no disponen de generador. No se conecta a la consola privada, modelos, herramientas del propietario ni su Mac.
 
-## Qué sí funciona aquí
+## Qué puede hacer el visitante
 
-- Presets y generación declarativa de **SkillPack** y **PromptSystem**, con sus esquemas reales y exportadores originales de UIEP; cualquier edición obliga a validar de nuevo.
-- Registro efímero de identidades y versiones en memoria, rechazo de colisiones de contenido y selección explícita; desaparece al recargar la página.
-- ZIP portable: SKILL.md, contrato E/S o manifiesto de prompts y su CLI Node offline. Los ZIP llevan huellas SHA-256 por archivo y su propia huella, no son respuestas de un modelo.
-- Composición declarativa de versiones registradas, dependencias explícitas, comprobación de ciclos mediante el algoritmo UIEP y ZIP con orden topológico. El formato local `uiep-public-composition-v1` no se presenta como un deployment o proyecto UES ejecutado.
-- Catálogo filtrable de tipos con distinción entre el laboratorio y la implementación privada. No hay Dives/captura, scripts host, autenticación, modelos, integraciones o herramientas conectadas en esta página pública.
+| Familia | Salida pública |
+|---|---|
+| Agent | AgentSpec con identidad, instrucciones, perfil externo, memoria y límites |
+| Workflow | DAG de agentes registrados en la sesión, con ramas verificadas |
+| Multi-agent system | Sistema de miembros asociados a un Workflow real del registro local |
+| Knowledge base | Contrato con identificadores de contenido y textos explícitos en ZIP; no embeddings |
+| RAG | Configuración de referencias y CLI léxico que consulta documentos locales explícitos |
+| Tool collection / MCP | Declaraciones de herramientas externas explícitas, no conectadas; MCP stdio portable para un endpoint autorizado |
+| Evaluation | Dataset y puntuación léxica de outputs aportados, no evaluación semántica |
+| Skill pack / Prompt system | Agent Skills portable, render y fixtures literales de prompts |
+| Harness | Contrato de límites y CLI de comprobación de outputs capturados |
+| Framework / Application / Agentic application / SaaS | Componentes declarativos, referencias de sesión, políticas y/o grafo de módulos; no provisioning |
+| API platform | Contrato tipado y comprobación local de peticiones; no servicio expuesto |
+| Source project | API Contract Lab Node o extensión MV3 de notas/tareas local, ambos con código y tests; no generación arbitraria de lógica de negocio |
 
-## Privacidad
+Crea primero los artefactos referenciados (por ejemplo, dos Agents distintos → Workflow → Multi-agent system; ApiPlatform → Application → SaaS; API→SourceProject). Carga un preset para ver la estructura editable, especifica los ID/versiones, valida y registra. Los presets son ejemplos de diseño, no respuestas generadas por IA. Las referencias sin versión se rechazan cuando son ambiguas. Cada nueva edición invalida la validación. El registro es efímero y las colisiones de contenido no sobrescriben versiones. La composición utiliza referencias exactas y topoSort; su formato público no equivale a despliegue. Los archivos ZIP tienen CRC y SHA-256 por archivo.
 
-No se usa almacenamiento persistente, servicios externos, ni llamadas de red en el laboratorio (CSP `connect-src 'none'`). Solo se descargan archivos explícitamente solicitados. No pegues claves ni datos personales. Los Skills no se ejecutan en el navegador; su instalación en un cliente externo requiere la decisión y permisos de su usuario. Los prompts se exportan con render y fixtures literales offline, sin modelos.
+Los perfiles de modelo y herramientas externos son requisitos declarados por el usuario, no conexiones verificadas. No se ha ejecutado inferencia, ToolRegistry, agentes, autenticación, provisioning, ingesta semántica ni el sandbox de la consola privada; tampoco se expone el runtime del propietario. Los CLI portables se ejecutan solamente si el visitante decide extraerlos y seguir sus instrucciones. No pegues datos personales o claves. Los borradores permanecen en la pestaña; no hay almacenamiento persistente ni red exterior (CSP connect-src none).
 
-## Procedencia técnica
+## Procedencia y reproducción
 
-`engine.mjs` incluye un subconjunto puro de UIEP P9: contratos de `@uiep/agent-spec` (Zod 3.25.76), `buildSkillPackDoc`, `buildPromptSystemDoc`, catálogo `ARTIFACT_CATALOG`, exportadores Agent Skills y PromptRenderer, `buildPreset`, `DraftRevision` y `topoSortDraft`. `engine-source.ts` conserva el adaptador y fragmentos generadores extraídos. `demo.mjs` contiene el registro y ensamblador ZIP STORED para navegador; no se incluyen servicios backend, URLs privadas o credenciales. Licencia de Zod en `ZOD-LICENSE.txt`.
+`engine.mjs` incluye contratos originales de `@uiep/agent-spec` (Zod 3.25.76), extractos de generadores y exportadores originales P14: Agent Skills, PromptRenderer, MCP stdio, RAG léxico, Harness offline, SourceProject Node y MV3. `engine-source.ts` y `public-families.ts` son la adaptación de construcción declarativa y referencias de sesión; `public-runtime-fixtures.mjs` es un subconjunto puro de comprobaciones de contrato y scoring léxico. `demo.mjs` contiene registro y ZIP STORED. El bundle no incluye servicios backend, URLs privadas o credenciales. Licencia de Zod: ZOD-LICENSE.txt.
 
-La aplicación se sirve en `/MSB/apps/uiep/` o cualquier subdirectorio HTTPS con los assets relativos. No necesita npm ni servidores en ejecución para uso público. El paquete no incorpora un compilador de UIEP, solo el motor derivado y el código frontend legible.
-
-### Reproducir la compilación y QA
-
-Desde el repositorio MSB, con el checkout P9 de UIEP ya disponible y sus dependencias instaladas (el script no las descarga):
-
+Desde MSB con un checkout P14 de UIEP con dependencias ya instaladas (sin descargas):
 ```sh
 python3 apps/uiep/tools/build-engine.py /ruta/al/checkout/UIEP/apps/uiep
-python3 apps/uiep/tools/smoke.py --output /tmp/uiep-public-evidence --node /ruta/a/node
+node apps/uiep/tools/smoke-families.mjs
+node --test apps/uiep/tools/public-runtime-fixtures.test.mjs
+EVIDENCE=/tmp/uiep-public-qa NODE_BIN=/ruta/a/node python3 apps/uiep/tools/smoke-public-all.py
+python3 apps/uiep/tools/smoke.py --output /tmp/uiep-legacy-qa --node /ruta/a/node
 ```
+Las pruebas Playwright levantan un servidor temporal solo en 127.0.0.1; verifican navegador, ZIP, esquema, huellas, versiones, composición y UI móvil, y ejecutan tests generados Node de los dos proyectos fuente. No usan proveedores, credenciales ni red externa.
 
-La prueba requiere Python/Playwright y Chromium previamente disponibles. Levanta un servidor temporal solo en `127.0.0.1`, abre `/MSB/apps/uiep/`, prueba validación, colisión de versiones, descargas y composición, y ejecuta únicamente un fixture de texto sintético del paquete de prompts. No instala nada ni usa proveedores.
+## Ejecución local WASM
+
+Además de los 17 generadores de contratos existe una mesa de ejecución numérica WebAssembly autónoma: crea módulos de suma/resta/multiplicación, importa módulos propios compatibles, valida y ejecuta exportaciones i32 en Worker efímero, con resultado y SHA-256 descargables. No admite imports, WASI, tablas, globals, start ni data; 256 KiB por módulo, memoria máxima explícita 64 MiB, 1,5 s de plazo por intento y botón de detención. No es terminal, ejecución de agentes, sandbox OS ni límite total del JIT. Consulta [WASM-PUBLIC.md](WASM-PUBLIC.md).
