@@ -1,0 +1,5 @@
+import {VERSION,parsePlan} from './core.mjs';
+const $=id=>document.getElementById(id);
+function update(){const action=$('action').value;$('pixelsField').hidden=action!=='scroll';$('headingField').hidden=action!=='gotoHeading';$('output').value='';$('status').textContent='';}
+function generate(){try{const action=$('action').value;const plan={version:VERSION,action};if(action==='scroll')plan.pixels=$('pixels').valueAsNumber;if(action==='gotoHeading')plan.text=$('heading').value;const valid=parsePlan(JSON.stringify(plan));$('output').value=JSON.stringify(valid,null,2);$('status').textContent='Copia manualmente el plan a la extensión.';}catch(e){$('output').value='';$('status').textContent=e instanceof Error?e.message:'Plan inválido.';}}
+$('action').addEventListener('change',update);$('generate').addEventListener('click',generate);$('select').addEventListener('click',()=>{$('output').focus();$('output').select();});for(const id of ['heading','pixels'])$(id).addEventListener('input',()=>{$('output').value='';$('status').textContent='Vuelve a generar el plan.';});update();generate();

@@ -1,6 +1,10 @@
 # UIEP · Universal Intelligence Engineering Platform
 
-Laboratorio público de ingeniería IA (contratos UIEP P14, fuente 692962d). Cualquier visitante puede crear, validar, versionar, componer y exportar **20 familias de ingeniería** sin cuenta: 17 generadores de tipos nativos adaptados y 3 adaptadores nuevos de proyectos UES v1. Los tres últimos no son kinds independientes del registro/runtime nativo. No se conecta a la consola privada, modelos de nube, herramientas del propietario ni su Mac. Laboratorio ofrece por separado una inferencia experimental en navegador.
+Laboratorio público de ingeniería IA (contratos UIEP P14, fuente 692962d). Cualquier visitante puede crear, validar, versionar, componer y exportar **20 familias de ingeniería** sin cuenta: 17 generadores de tipos nativos adaptados y 3 adaptadores nuevos de proyectos UES v1. Los tres últimos no son kinds independientes del registro/runtime nativo. El Studio determinista no se conecta a la consola privada, herramientas del propietario ni su Mac. El laboratorio ofrece inferencia experimental en navegador y un entorno separado de IA BYOK vía OpenRouter (clave del visitante, modelos gratuitos y consentimiento).
+
+## Dive BYOK y laboratorio de documentos
+
+[Dive BYOK](dive-byok.html) consulta modelos de texto gratuitos publicados por OpenRouter con clave propia del visitante, propone una acción autorizable dentro de UIEP y permite recuperación léxica y evaluación local, con exportación/importación del corpus. Consulta [alcance y protocolo](DIVE-BYOK.md). No es control remoto del equipo. [Dive Companion](extension/) es una extensión opcional para navegación supervisada de la pestaña activa en Chromium. [Matriz de capacidades, REA y límites](CAPABILITIES.md).
 
 ## Qué puede hacer el visitante
 
