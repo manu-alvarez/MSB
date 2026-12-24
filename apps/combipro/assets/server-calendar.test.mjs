@@ -1,0 +1,14 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {serverEndpoint,parseCalendar,fetchCalendar} from './server-calendar.mjs';
+import {eventWindow,LEAGUES} from './events-provider.mjs';
+const now=Date.parse('2026-12-24T14:00:00Z');
+const window=eventWindow(now-3600000);
+const league=LEAGUES[0].id;
+const row=(id,time)=>({id,league,home:'Fixture H',away:'Fixture A',time});
+const data=()=>({...window,checked:now-3600000,results:Object.fromEntries(LEAGUES.map(l=>[l.id,{state:'empty',events:[]}]))});
+test('blank meta disabled; fixed HTTPS only, no credentials or query',()=>{assert.equal(serverEndpoint('','https://test.invalid'),null);assert.equal(serverEndpoint('http://test.invalid','https://test.invalid'),null);assert.equal(serverEndpoint('https://x:y@test.invalid','https://test.invalid'),null);assert.equal(serverEndpoint('https://test.invalid?apiKey=x','https://test.invalid'),null);assert.equal(serverEndpoint('/calendar','https://test.invalid/a/'),'https://test.invalid/calendar')});
+test('parse cached calendar, exclude elapsed fixtures',()=>{const v=data();v.results[league]={state:'available',events:[row('past',now-10000),row('future',now+10000)]};const out=parseCalendar(v,now);assert.equal(out.checked,v.checked);assert.deepEqual(out.results[league].events.map(x=>x.id),['future']);assert.equal(out.results[league].state,'available');assert.equal(out.window.start,now)});
+test('only elapsed fixtures means empty',()=>{const v=data();v.results[league]={state:'available',events:[row('past',now-10000)]};assert.equal(parseCalendar(v,now).results[league].state,'empty')});
+test('wrong league, duplicate, malformed and stale rejected',()=>{let v=data();v.results[league]={state:'available',events:[{...row('past',now-10000),league:'unknown'}]};assert.throws(()=>parseCalendar(v,now));v=data();v.results[league]={state:'available',events:[row('duplicate',now+1),row('duplicate',now+2)]};assert.throws(()=>parseCalendar(v,now));v=data();delete v.results[league];assert.throws(()=>parseCalendar(v,now));v=data();v.checked=now-3*3600000;assert.throws(()=>parseCalendar(v,now))});
+test('fetch error not silently masked',async()=>{await assert.rejects(fetchCalendar('https://test.invalid',undefined,async()=>({ok:false})));});

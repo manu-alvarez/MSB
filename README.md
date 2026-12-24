@@ -213,3 +213,8 @@ for s in services:
 - **Nikolina AI**: widget de voz externo pausado hasta verificar cuenta, plan y agente aislado. Carta y experiencia estática siguen disponibles, sin acceso a reservas/administración ni conexión externa de voz; dos tamaños verificados y 11/11 imágenes.
 
 - **CombiPro · Agenda europea**: portada con Premier League, Serie A, LaLiga y Bundesliga (coeficiente UEFA de cinco años), Champions y Europa League solo si hay eventos en ventana de siete días en hora peninsular. The Odds API `/events` conserva acceso por clave propia temporal, sin cuota de créditos según documentación del proveedor ni automatismos de consumo. Área anterior disponible en una sesión independiente; no se ha modificado su lógica. Pruebas cinco de cinco y navegador móvil con datos exclusivamente de prueba; CORS oficial GET confirmado sin clave, datos reales sujetos a una clave vigente.
+
+### CombiPro · actualización premium (24/12/2026)
+
+- Agenda pública automática, interfaz móvil y filtros por competición, fuente/fecha de consulta verificables. Cuatro ligas principales y UEFA condicional. Worker gratuito con clave protegida y caché compartido, sin consultas de cuotas ni consumo de créditos del endpoint `/events`. Verificación real: 20 próximos encuentros de Premier; demás ligas vacías en la ventana consultada.
+- El área histórica de cálculo permanece separada y requiere la clave propia. Revisión de precisión del porcentaje implícito, eliminación de garantías de beneficio y aclaración de retornos teóricos y anotaciones manuales. No es un motor predictivo validado ni registra apuestas. [Auditoría](apps/combipro/AUDITORIA.md) · [Arquitectura de calendario](apps/combipro/server-calendar/README.md).

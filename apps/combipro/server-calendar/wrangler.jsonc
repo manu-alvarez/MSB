@@ -1,0 +1,10 @@
+{
+  "name":"combipro-calendar",
+  "main":"calendar.mjs",
+  "compatibility_date":"2026-12-24",
+  "workers_dev":true,
+  "preview_urls":false,
+  "durable_objects":{"bindings":[{"name":"CALENDAR","class_name":"CalendarCache"}]},
+  "migrations":[{"tag":"v1","new_sqlite_classes":["CalendarCache"]}],
+  "observability":{"enabled":false}
+}
