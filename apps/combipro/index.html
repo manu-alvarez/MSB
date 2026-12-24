@@ -1,39 +1,40 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="alternate icon" href="./favicon.ico" />
-    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-    <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src https://api.the-odds-api.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
-  <meta name="referrer" content="no-referrer">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CombiPro — MSBross</title>
-
-    
-    
-    
-    
-    
-    
-    
-    
-    
-
-    <meta property="og:title" content="CombiPro" />
-    <meta property="og:description" content="CombiPro · datos sujetos a consulta y verificación; clave propia de sesión" />
-    <meta property="og:url" content="https://msbross.me/app/combipro" />
-    <meta property="og:image" content="https://msbross.me/app/jartosdto/favicon.ico" />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="CombiPro" />
-    <meta name="twitter:description" content="CombiPro · datos sujetos a consulta y verificación; clave propia de sesión" />
-    <meta name="twitter:image" content="https://msbross.me/app/jartosdto/favicon.ico" />
-  
-  <script type="module" crossorigin src="./assets/index-V1VRWqsC.js?privacy=20261224"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-COjB5tjj.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://api.the-odds-api.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Agenda informativa de próximas jornadas de fútbol. Selección de competiciones y horarios en España.">
+<title>Agenda de fútbol · CombiPro</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./assets/agenda.css">
+<script type="module" src="./assets/agenda.mjs"></script>
 </head>
 <body>
-  <div id="root"></div>
+<main>
+<header class="mast"><span class="brand">COMBIPRO / AGENDA</span><a href="./legacy.html">Área anterior · sesión independiente</a></header>
+<p class="eyebrow">Agenda informativa de fútbol</p>
+<h1>Próximas jornadas.</h1>
+<p class="lede">Premier League, Serie A, LaLiga y Bundesliga. Las competiciones de Champions y Europa League aparecen cuando hay partidos informados por el proveedor en esta ventana.</p>
+<p id="window" class="muted"></p>
+<section class="panel" aria-labelledby="access-heading">
+<h2 id="access-heading">Datos del proveedor</h2>
+<p class="muted">Utiliza tu propia clave de The Odds API. Solo se conserva en esta sesión de memoria, no se guarda ni comparte. La consulta de eventos no consume cuota según el proveedor, pero exige clave vigente.</p>
+<label id="key-label" for="session-key">Tu clave temporal</label>
+<input id="session-key" type="password" maxlength="256" autocomplete="off" autocapitalize="none" spellcheck="false">
+<div class="actions">
+<button type="button" id="use-key">Usar clave temporal</button>
+<button type="button" id="load-events" class="primary" disabled>Consultar agenda (6 competiciones)</button>
+<button type="button" id="disconnect" hidden>Desconectar</button>
+</div>
+<p id="session-status" class="muted" role="status" aria-live="polite"></p>
+</section>
+<nav id="filters" aria-label="Filtrar competiciones"></nav>
+<div id="agenda-content" aria-label="Eventos por competición"></div>
+<div id="uefa-status" aria-label="Estado de competiciones europeas"></div>
+<p id="checked" class="foot"></p>
+<p class="foot">Selección de cuatro ligas basada en el coeficiente UEFA de cinco años. <a href="https://www.uefa.com/" rel="noreferrer">UEFA</a> · <a href="https://the-odds-api.com/liveapi/guides/v4/" rel="noreferrer">Documentación del proveedor</a>. Esta agenda no contiene cuotas ni recomendaciones de apuestas. El área anterior es independiente: al salir, se elimina la clave de esta sesión; no se transfiere entre pantallas.</p>
+</main>
 </body>
 </html>
