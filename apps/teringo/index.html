@@ -5,11 +5,10 @@
     <link rel="alternate icon" href="./favicon.ico" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TERINGO NEURAL COCKPIT — Frontier Enterprise V.2026</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -26,7 +25,7 @@
         <div class="brand-gem">💎</div>
         <div>
           <h1 class="brand-title">TERINGO <span>S.L.U.</span></h1>
-          <p class="brand-sub">Demo de clasificación local. Usa datos ficticios. El historial se borra al salir.</p>
+          <p class="brand-sub">Clasifica correo de forma local. No conecta IA ni buzones, ni envía mensajes.</p>
         </div>
       </div>
 
@@ -39,10 +38,7 @@
           <span class="pill-icon">🧠</span>
           <span id="memoryCountText">0 borradores aprobados</span>
         </div>
-        <div class="telemetry-pill" id="audioToggleBtn" title="Activar/Desactivar Audio Espacial Háptico">
-          <span class="pill-icon">🔊</span>
-          <span id="audioStatusText">Audio: ON</span>
-        </div>
+        <div class="telemetry-pill"><span class="pill-icon">🔒</span><span>Datos en el dispositivo</span></div>
       </div>
     </header>
 
@@ -51,7 +47,7 @@
       <div class="metric-card glass-card">
         <div class="metric-label">Mensajes analizados</div>
         <div class="metric-value" id="valSavedHours">0</div>
-        <div class="metric-trend positive">Solo esta sesión</div>
+        <div class="metric-trend positive">Historial actual</div>
       </div>
       <div class="metric-card glass-card">
         <div class="metric-label">Mensajes urgentes</div>
@@ -61,7 +57,7 @@
       <div class="metric-card glass-card">
         <div class="metric-label">Pedidos y logística</div>
         <div class="metric-value text-amber" id="valB2bOrders">0</div>
-        <div class="metric-trend positive">Solo esta sesión</div>
+        <div class="metric-trend positive">Historial actual</div>
       </div>
       <div class="metric-card glass-card">
         <div class="metric-label">Tiempo del último análisis</div>
@@ -81,31 +77,37 @@
               <h2>Flujo de Correo Entrante</h2>
             </div>
             <div class="preset-pills">
-              <button class="chip-btn active" data-preset="urgent">📦 Pedido Dior/Chanel</button>
+              <button class="chip-btn" data-preset="urgent">📦 Pedido Dior/Chanel</button>
               <button class="chip-btn" data-preset="invoice">📑 DUA & Proforma</button>
               <button class="chip-btn" data-preset="spam">🛑 Alerta Imitación</button>
             </div>
           </div>
 
+          <div class="local-import">
+            <label for="mailFile">Importar correo .eml o texto .txt (hasta 256 KiB)</label>
+            <input id="mailFile" type="file" accept=".eml,.txt,text/plain,message/rfc822" class="glass-input">
+            <p id="importStatus" role="status">No importes información confidencial en un sitio de origen compartido. Solo texto plano; los adjuntos y HTML no se abren. Las muestras superiores son ficticias.</p>
+            <button type="button" class="btn-small ghost" id="btnClearInput">Limpiar campos</button>
+          </div>
           <div class="email-input-grid">
             <div class="input-row">
               <label for="inputSender">Remitente VIP / Distribuidor:</label>
-              <input type="text" id="inputSender" class="glass-input" value="logistics@dubai-luxury-retail.com" spellcheck="false">
+              <input type="text" id="inputSender" class="glass-input" aria-describedby="importStatus" maxlength="500" autocomplete="off" spellcheck="false">
             </div>
             <div class="input-row">
               <label for="inputSubject">Asunto Comercial:</label>
-              <input type="text" id="inputSubject" class="glass-input" value="URGENT: PO-2026/880 Creed & Tom Ford allocation" spellcheck="false">
+              <input type="text" id="inputSubject" class="glass-input" maxlength="500" autocomplete="off" spellcheck="false">
             </div>
             <div class="input-row full-grow">
               <label for="inputBody">Cuerpo del Comunicado B2B:</label>
-              <textarea id="inputBody" class="glass-textarea" rows="7" spellcheck="false"></textarea>
+              <textarea id="inputBody" class="glass-textarea" rows="7" maxlength="100000" spellcheck="false" autocomplete="off"></textarea>
             </div>
           </div>
 
           <div class="action-footer">
             <button class="btn-frontier" id="btnExecuteTriage">
               <span class="btn-sparkle">⚡</span>
-              <span>Ejecutar Triage Cognitivo</span>
+              <span>Clasificar con reglas locales</span>
               <span class="btn-shortcut">⌘+Enter</span>
             </button>
           </div>
@@ -128,7 +130,7 @@
 
           <!-- Próxima Acción Inmediata -->
           <div class="action-banner glass-subcard">
-            <div class="banner-title">⚡ PRÓXIMA ACCIÓN DICTADA:</div>
+            <div class="banner-title">⚡ PRÓXIMA ACCIÓN SUGERIDA:</div>
             <div class="banner-text" id="textNextAction">Analiza un correo para ver la próxima acción.</div>
           </div>
 
@@ -144,9 +146,9 @@
             <div class="draft-wrapper">
               <div class="draft-subject-bar">
                 <span class="label">Asunto:</span>
-                <input type="text" id="draftSubject" class="glass-inline-input">
+                <input type="text" id="draftSubject" class="glass-inline-input" aria-label="Asunto del borrador" maxlength="505">
               </div>
-              <textarea id="draftBody" class="glass-textarea draft-area" rows="8" spellcheck="false"></textarea>
+              <textarea id="draftBody" class="glass-textarea draft-area" rows="8" aria-label="Texto del borrador" maxlength="100000" spellcheck="false"></textarea>
             </div>
           </div>
 
@@ -164,7 +166,7 @@
           <!-- Contenido: Coincidencias -->
           <div class="view-pane" id="paneMemory">
             <div class="memory-wrapper" id="memoryDisplay">
-              <p class="memory-hint">La demo no usa memoria de IA. La aprobación queda en el historial de esta sesión.</p>
+              <p class="memory-hint">No hay memoria de IA ni coincidencias semánticas. La aprobación se registra localmente.</p>
               <div class="memory-card-list" id="memoryCardsList"></div>
             </div>
           </div>
@@ -173,7 +175,7 @@
           <div class="output-action-bar">
             <button class="btn-ghost" id="btnCopyDraft">📋 Copiar Borrador</button>
             <button class="btn-accent" id="btnApproveAndLearn">🧠 Marcar borrador como aprobado</button>
-            <button class="btn-success" id="btnSendReply" disabled title="La demo no envía correos">Envío no conectado</button>
+            <button class="btn-success" id="btnSendReply" disabled title="La herramienta no envía correos">Envío no conectado</button>
           </div>
         </div>
       </section>
@@ -187,13 +189,16 @@
           <h2>Registro de Auditoría & Flujo Continuo</h2>
         </div>
         <div class="history-tools">
-          <input type="text" id="historyFilter" class="glass-input small" placeholder="Filtrar por cliente o asunto...">
+          <label class="save-history"><input type="checkbox" id="persistHistory"> Guardar historial en este navegador (remitente y asunto incluidos)</label>
+          <button type="button" class="btn-small ghost" id="btnClearHistory">Borrar historial</button>
+          <input type="text" id="historyFilter" class="glass-input small" placeholder="Filtrar por remitente o asunto..." aria-label="Filtrar historial">
           <button class="btn-small" id="btnExportExcel">📊 Exportar historial (CSV)</button>
-          <button class="btn-small ghost" id="btnRefreshHistory">🔄 Refrescar</button>
+          <button class="btn-small ghost" id="btnRefreshHistory" title="Volver a dibujar el historial actual">🔄 Refrescar</button>
         </div>
       </div>
 
-      <div class="table-responsive">
+      <p class="history-privacy">Por defecto, el registro se pierde al salir. Evita información confidencial en esta web: páginas del mismo dominio pueden acceder al almacenamiento local. Si aceptas guardarlo, no se conserva el cuerpo ni los borradores. Desmarcar elimina la copia guardada; borra filas o todo el historial cuando quieras.</p>
+      <div class="table-responsive" tabindex="0" role="region" aria-label="Historial desplazable">
         <table class="frontier-table" id="historyTable">
           <thead>
             <tr>
@@ -203,7 +208,7 @@
               <th>Clasificación</th>
               <th>Prioridad</th>
               <th>Próxima Acción</th>
-              <th>Estado</th>
+              <th>Estado</th><th>Borrar</th>
             </tr>
           </thead>
           <tbody id="historyTableBody">
@@ -215,8 +220,8 @@
   </div>
 
   <!-- Toast Notificaciones Flotantes -->
-  <div class="toast-container" id="toastContainer"></div>
+  <div class="toast-container" id="toastContainer" role="status" aria-live="polite"></div>
 
-  <script src="app-local-v1.js"></script>
+  <script type="module" src="app-local-v1.js"></script>
 </body>
 </html>

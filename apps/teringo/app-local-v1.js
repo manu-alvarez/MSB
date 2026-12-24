@@ -1,3 +1,4 @@
+import { MAX_BYTES, validateInput, parseMail, STORE_KEY, readHistory, saveHistory, exportCSV } from './mail-local.mjs';
 /**
  * TERINGO NEURAL COCKPIT — FRONTIER V.2026
  * Motor de Interacción, Audio Espacial Háptico, Partículas WebGL y Triage Real
@@ -6,99 +7,8 @@
 // ==============================================================================
 // 1. MOTOR DE AUDIO ESPACIAL PROCEDURAL (Web Audio API - 0 KB Assets)
 // ==============================================================================
-class SpatialAudioEngine {
-  constructor() {
-    this.ctx = null;
-    this.enabled = true;
-  }
-
-  init() {
-    if (!this.ctx) {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      this.ctx = new AudioContext();
-    }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume();
-    }
-  }
-
-  playHapticTick() {
-    if (!this.enabled) return;
-    this.init();
-    try {
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      const now = this.ctx.currentTime;
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(1400, now);
-      osc.frequency.exponentialRampToValueAtTime(120, now + 0.025);
-
-      gain.gain.setValueAtTime(0.12, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
-
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-
-      osc.start(now);
-      osc.stop(now + 0.025);
-    } catch (e) {}
-  }
-
-  playNeuralChime() {
-    if (!this.enabled) return;
-    this.init();
-    try {
-      const now = this.ctx.currentTime;
-      const freqs = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6 (Luxury Chord)
-      freqs.forEach((f, i) => {
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(f, now + i * 0.04);
-
-        gain.gain.setValueAtTime(0.08, now + i * 0.04);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.04 + 0.35);
-
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now + i * 0.04);
-        osc.stop(now + i * 0.04 + 0.35);
-      });
-    } catch (e) {}
-  }
-
-  playSuccessChord() {
-    if (!this.enabled) return;
-    this.init();
-    try {
-      const now = this.ctx.currentTime;
-      const freqs = [440, 554.37, 659.25, 880]; // A Major Luxury
-      freqs.forEach((f, i) => {
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, now + i * 0.06);
-
-        gain.gain.setValueAtTime(0.1, now + i * 0.06);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.06 + 0.5);
-
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now + i * 0.06);
-        osc.stop(now + i * 0.06 + 0.5);
-      });
-    } catch (e) {}
-  }
-
-  toggle() {
-    this.enabled = !this.enabled;
-    return this.enabled;
-  }
-}
-
-const audio = new SpatialAudioEngine();
-
+// No audio synthesis: this local mail tool operates silently.
+const audio = {playHapticTick(){},playNeuralChime(){},playSuccessChord(){}};
 // ==============================================================================
 // 2. MATRIZ DE RED NEURONAL CANVAS (Partículas Cinéticas)
 // ==============================================================================
@@ -113,7 +23,7 @@ class NeuralConstellation {
     this.mouse = { x: null, y: null };
 
     this.init();
-    if (this.ctx) this.animate();
+    if (this.ctx && !matchMedia('(prefers-reduced-motion: reduce)').matches) this.animate();
   }
 
   init() {
@@ -195,6 +105,7 @@ class NeuralConstellation {
 // 3. FÍSICAS DE INCLINACIÓN 3D ESPACIAL (Spatial Tilt Cards)
 // ==============================================================================
 function init3DTilt() {
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches || !matchMedia('(pointer: fine)').matches) return;
   const cards = document.querySelectorAll('.interactive-tilt');
   cards.forEach(card => {
     card.addEventListener('mousemove', (e) => {
@@ -249,13 +160,18 @@ const PRESETS = {
 class TeringoCockpit {
   constructor() {
     this.currentTriage = null;
-    this.history = [];
+    let saved={enabled:false,rows:[]};try{saved=readHistory(window.localStorage);}catch{}
+    this.history = saved.rows;
+    this.persistence=saved.enabled;
+    this.importEpoch=0;
+    document.getElementById('persistHistory').checked=this.persistence;
     this.lastDuration = null;
     this.constellation = new NeuralConstellation('neuralCanvas');
     this.initEvents();
     this.initPresets();
     this.loadSystemStatus();
     this.loadHistory();
+    this.loadSystemStatus();
   }
 
   initEvents() {
@@ -286,23 +202,50 @@ class TeringoCockpit {
       });
     });
 
-    // Botón de Audio
-    const audioBtn = document.getElementById('audioToggleBtn');
-    audioBtn.addEventListener('click', () => {
-      const state = audio.toggle();
-      document.getElementById('audioStatusText').innerText = state ? 'Audio: ON' : 'Audio: MUTE';
-      this.showToast(state ? '🔊 Audio Háptico activado' : '🔇 Audio silenciado');
+    const file=document.getElementById('mailFile');
+    file.addEventListener('change',async()=>{
+      const f=file.files?.[0],epoch=++this.importEpoch;file.value='';
+      if(!f)return;
+      if(f.size>MAX_BYTES){this.showToast('Máximo 256 KiB.');return;}
+      try{
+        const data=parseMail(await f.arrayBuffer(),f.name);
+        if(epoch!==this.importEpoch)return;
+        this.setInput(data);
+        document.getElementById('importStatus').textContent='Archivo importado localmente. Revisa los campos y clasifica cuando quieras.';
+      }catch(e){if(epoch===this.importEpoch){document.getElementById('importStatus').textContent=e.message;this.showToast('No se importó el archivo.');}}
+    });
+    document.getElementById('btnClearInput').addEventListener('click',()=>{++this.importEpoch;this.setInput({sender:'',subject:'',body:''});document.getElementById('importStatus').textContent='Campos vacíos.';});
+    for(const id of ['inputSender','inputSubject','inputBody'])document.getElementById(id).addEventListener('input',()=>{++this.importEpoch;this.invalidateDraft();});
+    document.getElementById('persistHistory').addEventListener('change',e=>{
+      this.persistence=e.target.checked;if(this.persist())this.showToast(this.persistence?'Historial guardado en este navegador.':'Copia persistente eliminada; la sesión actual sigue disponible.');
+    });
+    for(const id of ['draftSubject','draftBody'])document.getElementById(id).addEventListener('input',()=>{
+      if(this.currentTriage?.approved){this.currentTriage.approved=false;this.persist();this.loadHistory();this.loadSystemStatus();}
+    });
+    window.addEventListener('storage',e=>{
+      if(e.key!==STORE_KEY&&e.key!==null)return;
+      // Do not resurrect deleted persisted rows from an older tab.
+      let saved;try{saved=readHistory(window.localStorage);}catch{return;}
+      if(this.persistence||saved.enabled){
+        this.persistence=saved.enabled;this.history=saved.rows;document.getElementById('persistHistory').checked=this.persistence;
+        this.invalidateDraft();this.loadHistory();this.loadSystemStatus();
+      }
+    });
+    document.getElementById('btnClearHistory').addEventListener('click',()=>{
+      this.history=[];this.invalidateDraft();const ok=this.persist();this.loadHistory();this.loadSystemStatus();if(ok)this.showToast('Historial borrado.');
     });
 
     // Copiar Borrador
     document.getElementById('btnCopyDraft').addEventListener('click', () => {
       audio.playHapticTick();
+      if(!this.currentTriage){this.showToast('Clasifica primero un mensaje.');return;}
       const body = document.getElementById('draftBody').value;
       const subj = document.getElementById('draftSubject').value;
+      if(!navigator.clipboard){this.showToast('Selecciona y copia el texto manualmente.');return;}
       navigator.clipboard.writeText(`Asunto: ${subj}\n\n${body}`).then(() => {
         audio.playSuccessChord();
         this.showToast('📋 Borrador copiado al portapapeles');
-      });
+      }).catch(()=>this.showToast('No se pudo copiar. Selecciona y copia el texto manualmente.'));
     });
 
     // Aprobar y Memorizar
@@ -340,18 +283,32 @@ class TeringoCockpit {
         const presetKey = chip.dataset.preset;
         const data = PRESETS[presetKey];
         if (data) {
-          document.getElementById('inputSender').value = data.sender;
-          document.getElementById('inputSubject').value = data.subject;
-          document.getElementById('inputBody').value = data.body;
+          ++this.importEpoch;this.setInput(data,false);document.getElementById('importStatus').textContent='Ejemplo ficticio cargado.';
         }
       });
     });
 
-    // Cargar preset inicial
-    const initialData = PRESETS.urgent;
-    document.getElementById('inputSender').value = initialData.sender;
-    document.getElementById('inputSubject').value = initialData.subject;
-    document.getElementById('inputBody').value = initialData.body;
+  }
+
+  setInput(data,clearPreset=true){
+    if(clearPreset)document.querySelectorAll('.chip-btn').forEach(c=>c.classList.remove('active'));
+    document.getElementById('inputSender').value=data.sender;
+    document.getElementById('inputSubject').value=data.subject;
+    document.getElementById('inputBody').value=data.body;
+    this.invalidateDraft();
+  }
+  invalidateDraft(){
+    this.currentTriage=null;
+    document.getElementById('draftSubject').value='';
+    document.getElementById('draftBody').value='';
+    document.getElementById('badgeClassification').textContent='Sin clasificar';
+    document.getElementById('badgePriority').textContent='Sin prioridad';
+    document.getElementById('textNextAction').textContent='Analiza un correo para ver la próxima acción.';
+    document.getElementById('thoughtTerminal').textContent='Aún no se ha analizado este correo.';
+  }
+  persist(){
+    try{saveHistory(window.localStorage,this.persistence,this.history);return true;}
+    catch{this.persistence=false;document.getElementById('persistHistory').checked=false;this.showToast('No se pudo actualizar el almacenamiento. Comprueba los datos del sitio en el navegador.');return false;}
   }
 
   loadSystemStatus() {
@@ -368,20 +325,21 @@ class TeringoCockpit {
   executeTriage() {
     const read = id => document.getElementById(id).value.trim();
     const sender = read('inputSender'), subject = read('inputSubject'), body = read('inputBody');
-    if (!subject && !body) {
-      this.showToast('Introduce un asunto o un texto para analizar.');
+    if (!validateInput(sender,subject,body)) {
+      this.showToast('Introduce asunto o texto dentro de los límites indicados.');
       return;
     }
     const start = performance.now();
     const analysis = this.localFallbackInference(sender, subject, body);
     this.lastDuration = Math.round(performance.now() - start);
     this.currentTriage = {
-      timestamp: new Date().toISOString(), sender, subject,
+      id: globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+'-'+Math.random().toString(36).slice(2), timestamp: new Date().toISOString(), sender, subject,
       classification: analysis.classification, priority: analysis.priority,
       next_action: analysis.next_action, approved: false
     };
     this.history.unshift(this.currentTriage);
     if (this.history.length > 100) this.history.pop();
+    this.persist();
     document.getElementById('thoughtTime').innerText = `${this.lastDuration} ms`;
     this.renderTriageResult(analysis);
     this.loadSystemStatus();
@@ -430,7 +388,7 @@ class TeringoCockpit {
        'Hemos recibido su consulta. Verificaremos las referencias, disponibilidad y plazos antes de confirmar la operación.']
     ];
     const match = rules.find(rule => rule[0].test(text));
-    const urgent = /urgent|critico|inmediat|antes de las|plazo limite/.test(text);
+    const urgent = /\burgent(?:e)?\b|\bcritic[oa]\b|inmediat|antes de las|plazo limite/.test(text);
     return {
       classification: match?.[1] || 'Consulta / Soporte',
       priority: urgent ? 'URGENTE' : 'NORMAL',
@@ -438,7 +396,7 @@ class TeringoCockpit {
       next_action: match?.[2] || 'Revisar el correo y confirmar qué información necesita el remitente.',
       draft_subject: /^re:/i.test(subject) ? subject : `Re: ${subject || 'Su consulta'}`,
       draft_body: `Hola:\n\n${match?.[3] || 'Gracias por su mensaje. Revisaremos su consulta y le responderemos con la información que podamos confirmar.'}\n\nUn saludo.`,
-      thought_chain: match ? 'Clasificación orientativa por señales del texto. No se verificaron remitentes, adjuntos ni compromisos.' : 'No se encontró una categoría específica. Se presupone una consulta general.'
+      thought_chain: match ? 'Clasificación orientativa por señales del texto. No se verificaron remitentes, adjuntos ni compromisos; no representa análisis de IA.' : 'No se encontró una categoría específica. Se presupone una consulta general.'
     };
   }
 
@@ -452,18 +410,21 @@ class TeringoCockpit {
       return;
     }
     this.currentTriage.approved = true;
+    this.persist();
     this.loadSystemStatus();
     this.loadHistory();
-    this.showToast('Borrador marcado como aprobado en esta sesión. No se ha enviado.');
+    this.showToast('Borrador marcado como aprobado. No se ha enviado.');
   }
 
   loadHistory() {
     const tbody = document.getElementById('historyTableBody');
     tbody.replaceChildren();
+    const table=document.getElementById('historyTable');table.classList.toggle('empty-history',!this.history.length);
     if (!this.history.length) {
       const row = tbody.insertRow(), cell = row.insertCell();
-      cell.colSpan = 7;
-      cell.textContent = 'Aún no has analizado mensajes en esta sesión.';
+      cell.colSpan = 8;
+      table.closest('.table-responsive').scrollLeft=0;
+      cell.textContent = 'Aún no hay mensajes en el historial.';
       return;
     }
     for (const item of this.history) {
@@ -471,6 +432,7 @@ class TeringoCockpit {
       for (const value of [item.timestamp, item.sender, item.subject, item.classification, item.priority, item.next_action, item.approved ? 'Aprobado' : 'Revisar']) {
         row.insertCell().textContent = value;
       }
+      const button=document.createElement('button');button.type='button';button.className='btn-small ghost';button.textContent='Borrar';button.setAttribute('aria-label','Borrar registro de '+item.subject);button.addEventListener('click',()=>{this.history=this.history.filter(r=>r.id!==item.id);if(this.currentTriage?.id===item.id)this.invalidateDraft();this.persist();this.loadHistory();this.loadSystemStatus();});row.insertCell().append(button);
     }
   }
 
@@ -479,14 +441,7 @@ class TeringoCockpit {
       this.showToast('El historial está vacío.');
       return;
     }
-    const quote = value => {
-      const raw = String(value ?? '');
-      const safe = /^[\s]*[=+@-]|^[\t\r\n]/.test(raw) ? "'" + raw : raw;
-      return '"' + safe.replace(/"/g, '""') + '"';
-    };
-    const rows = [['Fecha', 'Remitente', 'Asunto', 'Categoría', 'Prioridad', 'Próxima acción', 'Estado']];
-    for (const item of this.history) rows.push([item.timestamp,item.sender,item.subject,item.classification,item.priority,item.next_action,item.approved ? 'Aprobado' : 'Revisar']);
-    const csv = '\uFEFF' + rows.map(row => row.map(quote).join(';')).join('\r\n');
+    const csv = exportCSV(this.history);
     const href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const anchor = document.createElement('a');
     anchor.href = href; anchor.download = 'teringo-historial.csv'; anchor.click();
