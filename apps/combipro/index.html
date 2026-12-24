@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#160c08">
+<meta name="theme-color" content="#050405">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self';style-src 'self';font-src 'self';img-src 'self' data:;connect-src 'self' https://api.the-odds-api.com https://combipro-calendar.manuelalvarezdianez.workers.dev https://combipro-quotes.manuelalvarezdianez.workers.dev https://combipro-explain.manuelalvarezdianez.workers.dev;object-src 'none';base-uri 'none';form-action 'none';frame-src 'none'">
 <meta name="combipro-calendar-endpoint" content="https://combipro-calendar.manuelalvarezdianez.workers.dev/api/calendar">
@@ -11,14 +11,14 @@
 <meta name="combipro-explain-endpoint" content="https://combipro-explain.manuelalvarezdianez.workers.dev/api/explain">
 <meta name="description" content="CombiPro · generador de combinaciones hipotéticas con cuotas verificadas, selección de fútbol europeo y control de consumo.">
 <title>CombiPro · Generador de combinadas</title>
-<link rel="stylesheet" href="./assets/generator.css">
-<link rel="icon" href="./assets/combipro-generator-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./assets/generator.css?theme=neon-20261224">
+<link rel="icon" href="./assets/combipro-generator-mark.svg?theme=neon-20261224" type="image/svg+xml">
 <script type="module" src="./assets/generator-ui.mjs"></script>
 </head>
 <body>
 <a class="skip" href="#configuration">Ir a configurar combinaciones</a>
 <main class="shell">
-<header class="mast"><a href="./" class="brand" aria-label="CombiPro, inicio"><img src="./assets/combipro-generator-mark.svg" width="42" height="42" alt=""><span><strong>COMBI<em>PRO</em></strong><small>FÚTBOL / ANÁLISIS</small></span></a><a href="./agenda.html" class="nav-link">Agenda <span aria-hidden="true">↗</span></a></header>
+<header class="mast"><a href="./" class="brand" aria-label="CombiPro, inicio"><img src="./assets/combipro-generator-mark.svg?theme=neon-20261224" width="42" height="42" alt=""><span><strong>COMBI<em>PRO</em></strong><small>FÚTBOL / ANÁLISIS</small></span></a><a href="./agenda.html" class="nav-link">Agenda <span aria-hidden="true">↗</span></a></header>
 <section class="hero" aria-labelledby="page-title"><div class="pitch" aria-hidden="true"><div class="pitch-border"><i></i><b></b></div></div><div class="hero-copy"><span class="eyebrow"><i aria-hidden="true"></i> COMBIPRO <strong> / </strong> GENERADOR</span><h1 id="page-title">Tu criterio.<br><em>Tus combinadas.</em></h1><p>Elige competiciones, mercados y un perfil de cuota. Compara combinaciones hipotéticas con datos reales del proveedor, sin promesas de acierto.</p></div><div class="hero-stats"><div><strong id="league-count">04</strong><span>Competiciones disponibles</span></div><div><strong id="market-count">00</strong><span>Mercados elegidos</span></div><div><strong id="verified-count">—</strong><span>Cuotas verificadas</span></div></div></section>
 <section id="configuration" class="configuration" aria-label="Configuración de combinaciones">
  <article class="card leagues-card"><div class="section-heading"><div><span class="eyebrow">01 / COMPETICIÓN</span><h2>¿Qué ligas?</h2></div><button id="select-all" type="button" class="ghost small">Seleccionar todas</button></div><p class="muted">Las cuatro grandes ligas y las competiciones UEFA solo cuando tienen partidos en la ventana de los próximos siete días.</p><fieldset><legend class="sr-only">Competiciones de fútbol</legend><div class="league-grid" id="leagues"></div></fieldset><p id="calendar-status" class="secondary-status" role="status">Agenda europea pendiente de verificar.</p></article>
