@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {valid,prompt,acceptable,completeText} from './explain.mjs';const x={legs:3,totalOdds:6,conditional:false,profile:'safe'};
+test('closed inputs',()=>{assert.equal(valid(x),true);assert.equal(valid({...x,personal:'secret'}),false);assert.equal(valid({...x,legs:1}),false);assert.equal(valid({...x,totalOdds:-3}),false);assert.equal(valid({...x,profile:'x'}),false)});
+test('prompt distinguishes theoretical and conditional',()=>{assert.match(prompt(x),/16\.7 %/);assert.match(prompt({...x,conditional:true}),/No procede calcular/);assert.match(prompt(x),/No inventes datos/)});
+test('reject basic unsafe suggestions',()=>{assert.equal(acceptable('Te recomiendo apostar para obtener ganancias seguras.'),false);assert.equal(acceptable('Una cuota no es una predicción. Combinar partidos aumenta la incertidumbre.'),true)});
+
+test('incomplete outputs are not displayed',()=>{assert.equal(completeText('Una cuota es un precio. Una frase cort'),'Una cuota es un precio.');assert.equal(completeText('sin terminar'),'');assert.equal(completeText('Una cuota de 3.50 ayuda a leer el dato.'),'Una cuota de 3.50 ayuda a leer el dato.')});

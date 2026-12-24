@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#110c09">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.the-odds-api.com https://combipro-calendar.manuelalvarezdianez.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="combipro-calendar-endpoint" content="https://combipro-calendar.manuelalvarezdianez.workers.dev/api/calendar">
+<meta name="description" content="CombiPro: agenda informativa de próximas jornadas de fútbol, competiciones y horarios en España.">
+<title>CombiPro · Agenda de fútbol</title>
+<link rel="icon" href="./assets/combipro-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./assets/agenda.css">
+<script type="module" src="./assets/agenda.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#agenda">Ir al calendario</a>
+<main class="shell">
+<header class="mast">
+ <a class="brand" href="./index.html" aria-label="CombiPro, inicio"><img src="./assets/combipro-mark.svg" alt="" width="42" height="42"><span><strong>COMBI<span>PRO</span></strong><small>FÚTBOL / AGENDA</small></span></a>
+ <a class="legacy-link" href="./index.html"><span>Generador de combinadas</span><span aria-hidden="true">↗</span></a>
+</header>
+<section class="hero" aria-labelledby="page-title">
+ <div class="pitch" aria-hidden="true"><div class="pitch-inner"><i></i><b></b></div></div>
+ <div class="hero-copy"><p class="eyebrow"><span class="signal" aria-hidden="true"></span> FÚTBOL EUROPEO <span class="divider">/</span> AGENDA SEMANAL</p>
+ <h1 id="page-title">Próximas<br><em>jornadas.</em></h1>
+ <p class="lede">El calendario de las grandes ligas europeas, en un solo lugar.</p>
+ <p id="window" class="window"></p></div>
+ <div class="hero-stats" aria-label="Resumen de la agenda"><div><span class="stat-value">04</span><span class="stat-label">Ligas nacionales</span></div><div><span class="stat-value" id="event-count">—</span><span class="stat-label">Partidos verificados</span></div><div><span class="stat-value" id="verified-count">—</span><span class="stat-label">Consultadas (de 6)</span></div></div>
+</section>
+<div class="server-toolbar" id="server-toolbar" hidden><div><span class="upper">FUENTE · THE ODDS API</span><p id="toolbar-status" role="status" aria-live="polite">Servidor protegido</p></div><button id="refresh-server" type="button" aria-label="Actualizar calendario">Actualizar <span aria-hidden="true">↻</span></button></div>
+<details class="panel connection" id="connection" open><summary id="connection-summary">Conexión y clave temporal</summary>
+ <div class="section-top"><div><span class="upper">01 / CONEXIÓN</span><h2 id="access-heading">Datos del proveedor</h2></div><span id="status-chip" class="chip"><span></span> Sin conexión</span></div>
+ <p class="muted" id="access-explanation">Tu clave de The Odds API se conserva únicamente en memoria y no se comparte entre páginas. La consulta de eventos no consume cuota del proveedor, pero exige clave vigente.</p>
+ <div id="key-area"><label id="key-label" for="session-key">Tu clave temporal</label><div class="key-row"><input id="session-key" type="password" maxlength="256" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Introduce tu clave"><button type="button" id="use-key">Usar clave temporal</button></div></div>
+ <div class="actions"><button type="button" id="load-events" class="primary" disabled><span>Consultar agenda (6 competiciones)</span><span aria-hidden="true">↗</span></button><button type="button" id="disconnect" hidden>Desconectar</button><button type="button" id="use-server" hidden>Volver a datos del servidor</button></div>
+ <p id="session-status" class="muted status-line" role="status" aria-live="polite"></p>
+</details>
+<section class="schedule" id="agenda" aria-labelledby="schedule-title">
+ <div class="section-top"><div><span class="upper">02 / CALENDARIO</span><h2 id="schedule-title">Competiciones</h2></div><span class="timezone">CET / CEST · Madrid</span></div>
+ <nav id="filters" aria-label="Filtrar competiciones"></nav>
+ <div id="agenda-content" aria-label="Eventos por competición"></div>
+ <div id="uefa-status" aria-label="Estado de competiciones europeas"></div>
+</section>
+<footer class="foot"><div class="footer-head"><span>COMBIPRO <span class="divider">/</span> FUENTES</span><span id="checked"></span></div><p>Selección de cuatro ligas basada en el coeficiente UEFA de cinco años. Champions y Europa League aparecen cuando hay encuentros informados en la ventana de los próximos siete días. <a href="https://www.uefa.com/" rel="noreferrer">UEFA</a> · <a href="https://the-odds-api.com/liveapi/guides/v4/" rel="noreferrer">Documentación de The Odds API</a>.</p><p>Esta agenda contiene horarios, no cuotas ni recomendaciones de apuestas. El generador es independiente y no recibe la clave temporal. Horarios sujetos a cambios.</p></footer>
+</main>
+</body>
+</html>

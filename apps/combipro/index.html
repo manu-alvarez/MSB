@@ -1,48 +1,33 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07111e">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.the-odds-api.com https://combipro-calendar.manuelalvarezdianez.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta name="theme-color" content="#160c08">
 <meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self';style-src 'self';font-src 'self';img-src 'self' data:;connect-src 'self' https://api.the-odds-api.com https://combipro-calendar.manuelalvarezdianez.workers.dev https://combipro-quotes.manuelalvarezdianez.workers.dev https://combipro-explain.manuelalvarezdianez.workers.dev;object-src 'none';base-uri 'none';form-action 'none';frame-src 'none'">
 <meta name="combipro-calendar-endpoint" content="https://combipro-calendar.manuelalvarezdianez.workers.dev/api/calendar">
-<meta name="description" content="CombiPro: agenda informativa de próximas jornadas de fútbol, competiciones y horarios en España.">
-<title>CombiPro · Agenda de fútbol</title>
-<link rel="icon" href="./assets/combipro-mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./assets/agenda.css">
-<script type="module" src="./assets/agenda.mjs"></script>
+<meta name="combipro-odds-endpoint" content="https://combipro-quotes.manuelalvarezdianez.workers.dev/api/quotes">
+<meta name="combipro-explain-endpoint" content="https://combipro-explain.manuelalvarezdianez.workers.dev/api/explain">
+<meta name="description" content="CombiPro · generador de combinaciones hipotéticas con cuotas verificadas, selección de fútbol europeo y control de consumo.">
+<title>CombiPro · Generador de combinadas</title>
+<link rel="stylesheet" href="./assets/generator.css">
+<link rel="icon" href="./assets/combipro-generator-mark.svg" type="image/svg+xml">
+<script type="module" src="./assets/generator-ui.mjs"></script>
 </head>
 <body>
-<a class="skip" href="#agenda">Ir al calendario</a>
+<a class="skip" href="#configuration">Ir a configurar combinaciones</a>
 <main class="shell">
-<header class="mast">
- <a class="brand" href="./index.html" aria-label="CombiPro, inicio"><img src="./assets/combipro-mark.svg" alt="" width="42" height="42"><span><strong>COMBI<span>PRO</span></strong><small>FÚTBOL / AGENDA</small></span></a>
- <a class="legacy-link" href="./legacy.html"><span>Área de análisis</span><span aria-hidden="true">↗</span></a>
-</header>
-<section class="hero" aria-labelledby="page-title">
- <div class="pitch" aria-hidden="true"><div class="pitch-inner"><i></i><b></b></div></div>
- <div class="hero-copy"><p class="eyebrow"><span class="signal" aria-hidden="true"></span> FÚTBOL EUROPEO <span class="divider">/</span> AGENDA SEMANAL</p>
- <h1 id="page-title">Próximas<br><em>jornadas.</em></h1>
- <p class="lede">El calendario de las grandes ligas europeas, en un solo lugar.</p>
- <p id="window" class="window"></p></div>
- <div class="hero-stats" aria-label="Resumen de la agenda"><div><span class="stat-value">04</span><span class="stat-label">Ligas nacionales</span></div><div><span class="stat-value" id="event-count">—</span><span class="stat-label">Partidos verificados</span></div><div><span class="stat-value" id="verified-count">—</span><span class="stat-label">Consultadas (de 6)</span></div></div>
+<header class="mast"><a href="./" class="brand" aria-label="CombiPro, inicio"><img src="./assets/combipro-generator-mark.svg" width="42" height="42" alt=""><span><strong>COMBI<em>PRO</em></strong><small>FÚTBOL / ANÁLISIS</small></span></a><a href="./agenda.html" class="nav-link">Agenda <span aria-hidden="true">↗</span></a></header>
+<section class="hero" aria-labelledby="page-title"><div class="pitch" aria-hidden="true"><div class="pitch-border"><i></i><b></b></div></div><div class="hero-copy"><span class="eyebrow"><i aria-hidden="true"></i> COMBIPRO <strong> / </strong> GENERADOR</span><h1 id="page-title">Tu criterio.<br><em>Tus combinadas.</em></h1><p>Elige competiciones, mercados y un perfil de cuota. Compara combinaciones hipotéticas con datos reales del proveedor, sin promesas de acierto.</p></div><div class="hero-stats"><div><strong id="league-count">04</strong><span>Competiciones disponibles</span></div><div><strong id="market-count">00</strong><span>Mercados elegidos</span></div><div><strong id="verified-count">—</strong><span>Cuotas verificadas</span></div></div></section>
+<section id="configuration" class="configuration" aria-label="Configuración de combinaciones">
+ <article class="card leagues-card"><div class="section-heading"><div><span class="eyebrow">01 / COMPETICIÓN</span><h2>¿Qué ligas?</h2></div><button id="select-all" type="button" class="ghost small">Seleccionar todas</button></div><p class="muted">Las cuatro grandes ligas y las competiciones UEFA solo cuando tienen partidos en la ventana de los próximos siete días.</p><fieldset><legend class="sr-only">Competiciones de fútbol</legend><div class="league-grid" id="leagues"></div></fieldset><p id="calendar-status" class="secondary-status" role="status">Agenda europea pendiente de verificar.</p></article>
+ <article class="card markets-card"><div class="section-heading"><div><span class="eyebrow">02 / MERCADOS</span><h2>¿Qué quieres combinar?</h2></div><span class="counter" id="markets-label">0 elegidos</span></div><p class="muted">Se consultan exclusivamente los mercados seleccionados y disponibles en The Odds API.</p><fieldset><legend class="sr-only">Mercados de cuotas</legend><div class="market-grid" id="markets"></div></fieldset><div id="extra-scope" class="profile-options" hidden><label for="scope-count">Partidos más próximos para mercados especiales <select id="scope-count"><option value="1">1 partido</option><option value="3">3 partidos</option><option value="5" selected>5 partidos</option><option value="8">8 partidos</option></select></label></div><p id="market-notice" class="secondary-status">La disponibilidad depende de los partidos y casas del proveedor.</p></article>
+ <article class="card profiles-card"><div class="section-heading"><div><span class="eyebrow">03 / PERFIL RELATIVO</span><h2>Ajusta el perfil</h2></div></div><fieldset><legend class="sr-only">Perfil de combinaciones</legend><div class="profiles" id="profiles"></div></fieldset><div class="profile-options"><label for="sample-count">Cantidad de combinaciones <select id="sample-count"><option value="1">1</option><option value="3" selected>3</option><option value="5">5</option></select></label><label for="hypothetical-stake">Importe hipotético (€) <input id="hypothetical-stake" type="number" min="0.01" max="1000" step="0.01" value="1" inputmode="decimal"></label></div><p class="caution">Los perfiles usan cuotas implícitas como referencia, no probabilidades de victoria. La etiqueta «Casi Segura» es relativa al perfil y no garantiza ningún resultado.</p></article>
+ <article class="card data-card"><div class="section-heading"><div><span class="eyebrow">04 / DATOS REALES</span><h2>Proveedor y consumo</h2></div><span id="data-badge" class="badge">Sin verificar</span></div><p id="provider-description" class="muted">El calendario protegido es independiente. La consulta de cuotas usa créditos del proveedor y requiere autorización explícita.</p><details class="key-advanced" id="key-advanced"><summary>Clave personal alternativa</summary><p class="muted">La clave se mantiene solo en memoria; se envía al proveedor, nunca al servidor protegido.</p><label for="session-key" id="key-label">Clave temporal de Odds API</label><div class="key-row" id="key-row"><input id="session-key" type="password" maxlength="256" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Introduce tu clave privada"><button id="use-key" type="button" class="ghost">Activar clave</button></div><button id="disconnect" type="button" class="ghost" hidden>Desconectar y borrar datos</button></details><div class="cost-panel"><strong>Consumo estimado máximo</strong><p id="cost-estimate">Elige los mercados y activa una clave para preparar la consulta.</p><p class="muted">El coste se mide en créditos de tu plan de Odds API, no en euros. Comprueba el saldo antes de continuar. No se realizan consultas de cuotas automáticas.</p><label class="consent"><input type="checkbox" id="confirm-usage"><span id="confirm-usage-text">Soy mayor de 18 años y acepto el consumo de créditos indicado.</span></label></div><button type="button" class="primary" id="fetch-odds" disabled><span>Consultar cuotas reales</span><span aria-hidden="true">↗</span></button><button type="button" class="primary generate" id="generate" disabled><span>Generar combinaciones</span><span aria-hidden="true">↗</span></button><p id="data-status" role="status" aria-live="polite" class="secondary-status">No se han consultado cuotas.</p></article>
 </section>
-<div class="server-toolbar" id="server-toolbar" hidden><div><span class="upper">FUENTE · THE ODDS API</span><p id="toolbar-status" role="status" aria-live="polite">Servidor protegido</p></div><button id="refresh-server" type="button" aria-label="Actualizar calendario">Actualizar <span aria-hidden="true">↻</span></button></div>
-<details class="panel connection" id="connection" open><summary id="connection-summary">Conexión y clave temporal</summary>
- <div class="section-top"><div><span class="upper">01 / CONEXIÓN</span><h2 id="access-heading">Datos del proveedor</h2></div><span id="status-chip" class="chip"><span></span> Sin conexión</span></div>
- <p class="muted" id="access-explanation">Tu clave de The Odds API se conserva únicamente en memoria y no se comparte entre páginas. La consulta de eventos no consume cuota del proveedor, pero exige clave vigente.</p>
- <div id="key-area"><label id="key-label" for="session-key">Tu clave temporal</label><div class="key-row"><input id="session-key" type="password" maxlength="256" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Introduce tu clave"><button type="button" id="use-key">Usar clave temporal</button></div></div>
- <div class="actions"><button type="button" id="load-events" class="primary" disabled><span>Consultar agenda (6 competiciones)</span><span aria-hidden="true">↗</span></button><button type="button" id="disconnect" hidden>Desconectar</button><button type="button" id="use-server" hidden>Volver a datos del servidor</button></div>
- <p id="session-status" class="muted status-line" role="status" aria-live="polite"></p>
-</details>
-<section class="schedule" id="agenda" aria-labelledby="schedule-title">
- <div class="section-top"><div><span class="upper">02 / CALENDARIO</span><h2 id="schedule-title">Competiciones</h2></div><span class="timezone">CET / CEST · Madrid</span></div>
- <nav id="filters" aria-label="Filtrar competiciones"></nav>
- <div id="agenda-content" aria-label="Eventos por competición"></div>
- <div id="uefa-status" aria-label="Estado de competiciones europeas"></div>
-</section>
-<footer class="foot"><div class="footer-head"><span>COMBIPRO <span class="divider">/</span> FUENTES</span><span id="checked"></span></div><p>Selección de cuatro ligas basada en el coeficiente UEFA de cinco años. Champions y Europa League aparecen cuando hay encuentros informados en la ventana de los próximos siete días. <a href="https://www.uefa.com/" rel="noreferrer">UEFA</a> · <a href="https://the-odds-api.com/liveapi/guides/v4/" rel="noreferrer">Documentación de The Odds API</a>.</p><p>Esta agenda contiene horarios, no cuotas ni recomendaciones de apuestas. El área de análisis anterior es independiente y no recibe la clave temporal. Horarios sujetos a cambios.</p></footer>
+<section class="results" aria-labelledby="results-title"><div class="section-heading"><div><span class="eyebrow">05 / RESULTADOS</span><h2 id="results-title">Tus combinaciones</h2></div><span id="result-summary" class="counter">Sin resultados</span></div><p id="result-notice" class="muted">Las combinaciones solo aparecen con instantáneas de cuotas verificadas del mismo operador. No se muestran ejemplos ficticios.</p><div id="results" aria-live="polite"></div></section>
+<footer><strong>COMBIPRO / FUENTES</strong><p><a href="./agenda.html">Agenda de partidos</a> · <a href="https://the-odds-api.com/liveapi/guides/v4/" rel="noreferrer">The Odds API</a> · <a href="https://www.uefa.com/" rel="noreferrer">UEFA</a></p><p>Herramienta informativa para mayores de 18 años. Las cuotas pueden cambiar; sus probabilidades implícitas incluyen margen del operador. No realiza apuestas. Combinar selecciones aumenta el riesgo. La IA explica la aritmética; no predice resultados. Las fuentes históricas auditadas no reúnen cobertura actual suficiente y no se usan como señal predictiva. No se emplean datos históricos no verificados ni modelos predictivos.</p></footer>
 </main>
 </body>
 </html>

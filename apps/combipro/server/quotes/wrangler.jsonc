@@ -1,0 +1,32 @@
+{
+  "name": "combipro-quotes",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-24",
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "QUOTES",
+        "class_name": "QuotesCache"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "QuotesCache"
+      ]
+    }
+  ],
+  "observability": {
+    "enabled": false
+  },
+  "services": [
+    {
+      "binding": "CALENDAR_SERVICE",
+      "service": "combipro-calendar"
+    }
+  ]
+}

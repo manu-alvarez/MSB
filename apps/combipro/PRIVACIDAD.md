@@ -21,3 +21,7 @@ Premier League, Serie A, LaLiga y Bundesliga siempre disponibles; Champions y Eu
 La primera comprobación real del 24/12 devolvió 20 eventos de Premier y cero de las otras cinco competiciones; el dato cambia con el tiempo. Consulta previa de proveedor HTTP 200, coste 0, 500 créditos restantes. Caché compartida, CORS y bloqueo de rutas comprobados. Los tests locales sintéticos no son datos reales.
 
 El motor histórico ha sido auditado: cuotas del proveedor, porcentaje implícito no calibrado, combinaciones hipotéticas sin independencia demostrada, historia manual. Corrección del redondeo intermedio y de la terminología, sin cambiar selección ni ejecutar operaciones económicas. Véase [AUDITORIA.md](AUDITORIA.md).
+
+## Generador naranja · edición vigente
+
+La nueva portada integra consultas de cuotas con autorización expresa del visitante, límite compartido de 100 créditos gratuitos al mes, sin pago; clave servidor protegida y alternativa personal volátil. Calendario en `agenda.html`. Véase [README vigente](README.md). Las notas anteriores documentan versiones históricas.

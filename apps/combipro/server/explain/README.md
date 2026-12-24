@@ -1,0 +1,3 @@
+# CombiPro · IA explicativa
+
+Opcional, no predice resultados. Solo recibe cuatro valores acotados del cálculo: número de selecciones, cuota conjunta, perfil y condición de anulación. Sin textos del visitante, sin equipos, importes, credenciales u otros datos personales. Devuelve una explicación de aritmética usando Workers AI Llama 3.3, nunca envía una apuesta ni garantiza aciertos. 4 llamadas diarias globales como máximo, reserva antes de inferencia, intervalo de un minuto, sin reintentos, sin plan de pago; si falla, el cálculo sigue disponible. El primer resultado real se obtuvo el 24/12/2026; se añadió filtro de final de frase para que no se muestren textos incompletos. Versión bb25d0fd-8393-43ae-bc4e-c3782c6f0245. `node --test explain.test.mjs`: 4 pruebas locales.

@@ -218,3 +218,7 @@ for s in services:
 
 - Agenda pública automática, interfaz móvil y filtros por competición, fuente/fecha de consulta verificables. Cuatro ligas principales y UEFA condicional. Worker gratuito con clave protegida y caché compartido, sin consultas de cuotas ni consumo de créditos del endpoint `/events`. Verificación real: 20 próximos encuentros de Premier; demás ligas vacías en la ventana consultada.
 - El área histórica de cálculo permanece separada y requiere la clave propia. Revisión de precisión del porcentaje implícito, eliminación de garantías de beneficio y aclaración de retornos teóricos y anotaciones manuales. No es un motor predictivo validado ni registra apuestas. [Auditoría](apps/combipro/AUDITORIA.md) · [Arquitectura de calendario](apps/combipro/server-calendar/README.md).
+
+### CombiPro · generador naranja y cuotas protegidas (24/12/2026)
+
+La portada vuelve a ser el generador de combinaciones informativas; el calendario está en `agenda.html`. Fuente editable actual: [CombiPro/web](https://github.com/manu-alvarez/CombiPro/tree/main/web). Datos reales gratuitos verificados (1X2, totales, BTTS y alternativos), hasta 100 créditos/mes protegidos en servidor y clave propia alternativa. Perfiles históricos Casi Segura, Intermedia y Pelotazo como filtros relativos sin garantía; IA opcional para explicar el cálculo, no pronosticar. No se realizan apuestas. Más detalles en [CombiPro](apps/combipro/README.md).
