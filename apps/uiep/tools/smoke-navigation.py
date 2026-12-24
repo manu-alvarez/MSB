@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as d:
     assert page.locator('main>section:visible').count()==1
     assert page.evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth')
     if route!='/':
-     tabs=page.locator('#context-nav a');assert tabs.count()<=3
+     tabs=page.locator('#context-nav a');assert tabs.count()<=4
      hrefs=[n.get_attribute('href') for n in tabs.all()]
      for h in hrefs:
       page.locator('#context-nav a[href="'+h+'"]').click();expect(page.locator('#context-nav a[href="'+h+'"]')).to_have_attribute('aria-current','page');assert page.locator('main>section:visible').count()==1

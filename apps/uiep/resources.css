@@ -1,0 +1,17 @@
+.resource-toolbar{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:12px;align-items:end;margin:20px 0 8px}
+.resource-toolbar>div{min-width:0}.resource-toolbar label{margin-top:0}
+.resource-toolbar .secondary{white-space:nowrap}
+.resource-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;list-style:none;padding:0;margin:13px 0 22px}
+.resource-legend li{display:flex;align-items:flex-start;gap:7px;flex-direction:column;color:var(--muted);font-size:.82rem;padding:10px;background:#0a1321;border-radius:10px;border:1px solid var(--line)}
+.resource-badge{align-self:flex-start;border-radius:5px;border:1px solid currentColor;padding:2px 6px;font-size:.7rem;line-height:1.5;font-weight:700;letter-spacing:.015em}
+.resource-native{color:#8cf0bc}.resource-export{color:#86c9ff}.resource-conditional{color:#f8cc85}.resource-own{color:#b9c9e6}.resource-external{color:#d5b9ff}
+.resource-group{margin:28px 0}.resource-group h3{margin:0 0 12px;font-size:1.12rem;letter-spacing:-.02em;color:var(--fg)}
+.resource-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.resource-card{display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:16px;border:1px solid #2e4560;border-radius:12px;background:linear-gradient(145deg,#132239,#0a1422);box-shadow:0 5px 16px #02071055}
+.resource-card h4{font-size:1rem;margin:10px 0 4px;line-height:1.35}.resource-card p{color:var(--muted);font-size:.875rem;flex:1;margin:0 0 9px}
+.resource-action{display:inline-flex;align-items:center;min-height:44px;color:#8fd1ff;text-decoration:none;font-size:.85rem;font-weight:700}
+.resource-action:hover{text-decoration:underline}.resource-empty{padding:22px;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}
+.resource-start{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.resource-start a{min-height:44px}
+@media(max-width:850px){.resource-toolbar{grid-template-columns:1fr 1fr}.resource-toolbar>div:first-child{grid-column:1/-1}}
+@media(max-width:480px){.resource-toolbar{grid-template-columns:1fr}.resource-toolbar>div:first-child{grid-column:auto}.resource-card{padding:14px}.resource-legend{grid-template-columns:1fr}.resource-start a{width:100%}}

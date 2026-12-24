@@ -1,38 +1,31 @@
-const groups=[
- ['Conectar y automatizar',[
-  ['MCP','https://modelcontextprotocol.io/','Estándar para conectar agentes a herramientas y fuentes de datos. No ejecuta agentes por sí solo.'],
-  ['n8n','https://docs.n8n.io/','Construye flujos visuales con disparadores, APIs y pasos de revisión. Licencia fair-code.'],
-  ['LangGraph','https://github.com/langchain-ai/langgraph','Orquesta agentes con estado y pasos recuperables cuando un flujo necesita más control.'],
-  ['OpenAI Agents SDK','https://openai.github.io/openai-agents-python/','Construye agentes con herramientas, traspasos y trazas desde tu propia aplicación.']]],
- ['Construir y probar',[
-  ['OpenHands','https://docs.openhands.dev/overview/introduction','Agente de desarrollo para trabajar sobre repositorios en un entorno autorizado y separado.'],
-  ['Playwright','https://playwright.dev/','Prueba que una web realmente funciona; útil para flujos, pantallas y regresiones.'],
-  ['Promptfoo','https://github.com/promptfoo/promptfoo','Compara prompts y modelos con casos de prueba repetibles antes de publicar.']]],
- ['Modelos, datos e interfaces',[
-  ['Ollama','https://docs.ollama.com/','Ejecuta modelos en tu equipo para pruebas sin enviar el prompt a un proveedor de IA.'],
-  ['OpenRouter','https://openrouter.ai/developers','API común para distintos modelos. Revisa precios y límites antes de usarlo.'],
-  ['Open WebUI','https://docs.openwebui.com/','Interfaz de chat autohospedada para modelos y documentos propios.'],
-  ['AnythingLLM','https://docs.anythingllm.com/','Consulta tus documentos en espacios de trabajo con recuperación de contexto (RAG).']]],
- ['Voz y pantalla',[
-  ['OpenDive','https://opendive.sh/','Aplicación de escritorio para macOS. No está integrada ni se ejecuta en esta web.'],
-  ['Dive Makeup','https://github.com/web-casa/divemakeup','Proyecto reciente de voz y pantalla con claves propias (BYOK). Candidato a evaluar, no instalado ni auditado por UIEP.']]]
-];
-const root=document.getElementById('resource-content');
-function make(tag,t){const e=document.createElement(tag);if(t)e.textContent=t;return e;}
-for (const [title,entries] of groups){
- const section=make('section');section.append(make('h3',title));
- const list=make('ul');list.className='resource-list';
- for(const [name,url,desc] of entries){
-  const item=make('li'), a=make('a',name);a.href=url;a.target='_blank';a.rel='noopener noreferrer';
-  item.append(a,make('p',desc));list.append(item);
- }
- section.append(list);root.append(section);
+import {categories,states,resources,filterResources,reviewed} from './resources-catalog.mjs';
+const get=id=>document.getElementById(id);
+const root=get('resource-content'),search=get('resource-search'),category=get('resource-category'),state=get('resource-state'),count=get('resource-count');
+function make(tag,text,className){const el=document.createElement(tag);if(text)el.textContent=text;if(className)el.className=className;return el;}
+function link(url,label){const a=make('a',label,'resource-action');a.href=url;if(url.startsWith('https://')){a.target='_blank';a.rel='noopener noreferrer';}return a;}
+for(const [id,label] of Object.entries(categories)){const option=make('option',label);option.value=id;category.append(option);}
+for(const [id,[label]] of Object.entries(states)){const option=make('option',label);option.value=id;state.append(option);}
+get('resource-reviewed').textContent=reviewed.split('-').reverse().join('/');
+const legend=get('resource-legend');
+for(const [id,[label,description]] of Object.entries(states)){
+ const item=make('li');item.append(make('strong',label,'resource-badge resource-'+id),make('span',description));legend.append(item);
 }
-const examples=make('section');examples.append(make('h3','Flujos para empezar'));
-const list=make('ol');
-for(const item of [
- 'Documentos → recuperación de contexto (RAG) → respuesta que cite sus fuentes.',
- 'Petición de un usuario → borrador de ticket en n8n → revisión humana antes del envío.',
- 'Cambio en una web → pruebas con Playwright → comparación de resultados con la versión anterior.'
-])list.append(make('li',item));
-examples.append(list);root.append(examples);
+function render(){
+ const matches=filterResources({query:search.value,category:category.value,state:state.value});
+ count.textContent=matches.length+' de '+resources.length+' recursos';
+ root.replaceChildren();
+ if(!matches.length){root.append(make('p','No hay coincidencias. Cambia la búsqueda o limpia los filtros.','resource-empty'));return;}
+ for(const [id,title] of Object.entries(categories)){
+  const records=matches.filter(r=>r.category===id);if(!records.length)continue;
+  const section=make('section',null,'resource-group');section.append(make('h3',title));const grid=make('div',null,'resource-grid');
+  for(const record of records){
+   const card=make('article',null,'resource-card');
+   card.append(make('span',states[record.state][0],'resource-badge resource-'+record.state),make('h4',record.name),make('p',record.description),link(record.url,record.url.startsWith('#/engineering/generar')?'Crear artefacto →':record.url.startsWith('https://')?(record.id==='opendive'?'Abrir piloto ↗':'Documentación oficial ↗'):'Abrir herramienta →'));
+   grid.append(card);
+  }
+  section.append(grid);root.append(section);
+ }
+}
+search.addEventListener('input',render);category.addEventListener('change',render);state.addEventListener('change',render);
+get('resource-reset').addEventListener('click',()=>{search.value='';category.value='';state.value='';render();search.focus();});
+render();
