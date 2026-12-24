@@ -8,6 +8,16 @@
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet" />
     <script type="module" crossorigin src="/MSB/apps/livekit-nikolina/luxury-v1/assets/index-eCrn-XzN.js"></script>
     <link rel="stylesheet" crossorigin href="/MSB/apps/livekit-nikolina/luxury-v1/assets/index-B2ZFNK5l.css">
+    <style>
+      /* Keep the branding in normal flow on narrow touch displays. */
+      @media (max-width: 1023px) and (orientation: portrait) {
+        .app-container > .app-footer { position: relative; left: auto; bottom: auto; flex: 0 0 auto; align-self: center; padding: 0.5rem 1rem calc(0.65rem + env(safe-area-inset-bottom)); text-align: center; pointer-events: none; }
+      }
+      @media (max-height: 500px) and (orientation: landscape) {
+        .app-container > .main-stage { padding-bottom: calc(2.5rem + env(safe-area-inset-bottom)); }
+        .app-container > .app-footer { bottom: max(0.35rem, env(safe-area-inset-bottom)); pointer-events: none; }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

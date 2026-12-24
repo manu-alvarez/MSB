@@ -194,3 +194,11 @@ for s in services:
   <sub>Desarrollado y operado por <strong>Manuel Álvarez Diánez</strong> (Zaragoza, España).</sub><br>
   <sub>MSB &bull; 2026</sub>
 </div>
+
+
+### Revisión de accesibilidad y estado público (24/12/2026)
+
+- Candidato Nikolina: pie en flujo normal en móvil vertical y espacio de seguridad en horizontal; sin solapamiento con el botón de conexión en pruebas 320×667, 390×844 y 844×390. No se inició LiveKit ni se probó voz.
+- Candidato Cuentos Mágicos: eliminación de restricciones de ampliación, iconos y manifiesto con rutas válidas dentro de la aplicación. La generación continúa explícitamente no disponible; no se introdujeron datos personales ni se hicieron llamadas generativas.
+- UIEP: el piloto OpenDive público ya había verificado Chromium independiente y desplazamiento real por texto. El refuerzo del cierre y ciclo del micrófono pertenece al candidato de actualización; voz en iPhone e inferencia BYOK con clave real siguen pendientes de validación.
+- Los cambios anteriores se validaron como candidatos privados; no se consideran publicados hasta comprobar el despliegue.
