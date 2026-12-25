@@ -13,7 +13,7 @@ $('models').onclick=async()=>{
  if(modelsController)return;invalidate();const c=new AbortController();modelsController=c;
  $('models').disabled=true;$('model').disabled=true;$('provider-status').textContent='Consultando…';
  const timer=setTimeout(()=>c.abort(),15000);
- try{const rows=await listFreeModels(fetch,c.signal);$('model').replaceChildren(...rows.map(m=>new Option(m.name+' · '+m.id,m.id)));$('model').disabled=false;$('provider-status').textContent=rows.length+' modelos con precio publicado cero. Se comprobarán de nuevo al enviar.';}
+ try{const rows=await listFreeModels(fetch,c.signal);$('model').replaceChildren(...rows.map(m=>new Option(m.name+' · '+m.id,m.id)));$('model').disabled=false;$('provider-status').textContent=rows.length+' modelos concretos con precio publicado cero. Se comprobarán de nuevo al enviar.';}
  catch(e){$('provider-status').textContent=e.name==='AbortError'?'Consulta cancelada.':e.message;}
  finally{clearTimeout(timer);modelsController=null;$('models').disabled=false;}
 };
@@ -25,7 +25,7 @@ $('ask').onclick=async()=>{
  $('ask').disabled=true;$('abort').disabled=false;$('ask-status').textContent='Comprobando catálogo y solicitando propuesta…';
  const timer=setTimeout(()=>c.abort(),40000);
  try{const result=await requestPlan({key:$('key').value,model:$('model').value,question:$('question').value,signal:c.signal});if(controller!==c)return;
- proposal=result.action;$('answer').textContent=result.explanation;$('ask-status').textContent=proposal?'Propuesta recibida: '+proposal.label+'. No se ejecutó ninguna acción.':'Respuesta recibida sin acción.';
+ proposal=result.action;$('answer').textContent=result.explanation;$('ask-status').textContent=proposal?'Coste confirmado por OpenRouter: 0. Propuesta recibida: '+proposal.label+'. No se ejecutó ninguna acción.':'Coste confirmado por OpenRouter: 0. Respuesta recibida sin acción.';
  $('apply').disabled=!proposal;$('discard').disabled=!proposal;}
  catch(e){if(controller===c)$('ask-status').textContent=e.name==='AbortError'?'Tiempo agotado o petición cancelada.':e.message;}
  finally{clearTimeout(timer);if(controller===c){controller=null;$('ask').disabled=false;$('abort').disabled=true;}}

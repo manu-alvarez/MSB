@@ -11,7 +11,7 @@ const RULES=Object.freeze({
 });
 const zero=v=>typeof v==='string'&&ZERO.test(v);
 export function freeModels(rows){
- return (Array.isArray(rows)?rows:[]).filter(m=>typeof m?.id==='string'&&m.id.endsWith(':free')&&m.architecture?.output_modalities?.includes('text')&&m.architecture?.input_modalities?.includes('text')&&m.pricing&&zero(m.pricing.prompt)&&zero(m.pricing.completion)&&Object.values(m.pricing).every(zero))
+ return (Array.isArray(rows)?rows:[]).filter(m=>typeof m?.id==='string'&&!m.id.startsWith('~')&&m.id.endsWith(':free')&&m.architecture?.output_modalities?.includes('text')&&m.architecture?.input_modalities?.includes('text')&&m.pricing&&zero(m.pricing.prompt)&&zero(m.pricing.completion)&&Object.values(m.pricing).every(zero))
  .map(m=>({id:m.id,name:String(m.name||m.id)})).sort((a,b)=>a.id.localeCompare(b.id));
 }
 export function normalizePlan(value){
@@ -34,6 +34,7 @@ export async function requestPlan({key,model,question,fetcher=fetch,signal}){
  const messages=[{role:'system',content:'Eres un asistente de ingeniería IA. Responde en español, solo JSON estricto con dos campos: explanation (texto breve), action (null o uno de catalog, agent, workflow, skill, rag, resources, guided). Propón únicamente navegación interna UIEP. No inventes ejecución, no pidas claves ni datos personales ni compartas información privada. No escribas HTML ni Markdown.'},{role:'user',content:question}];
  const body=await json(await fetcher(API+'/chat/completions',{method:'POST',signal,cache:'no-store',credentials:'omit',redirect:'error',headers:{Authorization:'Bearer '+key.trim(),'Content-Type':'application/json'},body:JSON.stringify({model,messages,max_tokens:600,temperature:0.2,usage:{include:true},provider:{allow_fallbacks:false,max_price:{prompt:0,completion:0,request:0}}})}));
  if(body.usage?.cost!==0)throw Error('El proveedor no confirmó coste cero en la respuesta; no se aplicará ninguna acción.');
+ if(body.usage?.is_byok!==false)throw Error('No se confirmó uso de infraestructura compartida de OpenRouter, sin claves de proveedor propias; no se aplicará ninguna acción.');
  if(body.model!==model)throw Error('Identificador de respuesta inesperado; no se aplicará ninguna acción.');
  const content=body.choices?.[0]?.message?.content;
  if(typeof content!=='string')throw Error('Sin salida de texto válida.');
