@@ -1,0 +1,12 @@
+import {pair,verifySession,revokeSession,readSession,clearSession,SESSION_KEY} from './client.mjs';
+const $=id=>document.getElementById(id);
+let pendingCode='';
+if(location.hash){pendingCode=new URLSearchParams(location.hash.slice(1)).get('pair')||'';history.replaceState(null,'',location.pathname+location.search);}
+if(pendingCode.length>4096)pendingCode='';
+function render(message){const token=readSession();$('status').textContent=message|| (token?'Sesión guardada en este navegador. Comprueba la conexión.':'No conectado. Abre tu enlace privado de emparejamiento.');$('pair-ready').hidden=!pendingCode;$('pair').hidden=!pendingCode;$('check').hidden=!token;$('disconnect').hidden=!token;}
+let busy=false;
+async function verify(){if(busy)return;const token=readSession();if(!token)return render();busy=true;$('check').disabled=true;$('status').textContent='Comprobando sesión sin usar cuota de IA…';const c=new AbortController(),timer=setTimeout(()=>c.abort(),15000);try{await verifySession(token,fetch,c.signal);if(readSession()===token)render('Conectado · DeepSeek V4.1 Flash 1214 disponible para ti.');}catch(e){if(readSession()===token)render(e.name==='AbortError'?'No se pudo comprobar la sesión. Inténtalo más tarde.':e.message);}finally{clearTimeout(timer);busy=false;$('check').disabled=false;}}
+$('check').addEventListener('click',verify);
+$('disconnect').addEventListener('click',async()=>{if(busy)return;const token=readSession();clearSession();render('Sesión personal eliminada de este navegador.');if(!token)return;busy=true;const c=new AbortController(),timer=setTimeout(()=>c.abort(),10000);try{await revokeSession(token,fetch,c.signal);render('Sesión revocada y eliminada del navegador.');}catch{render('Sesión local eliminada. No se pudo confirmar la revocación en servidor.');}finally{clearTimeout(timer);busy=false;}});
+$('pair').addEventListener('click',async()=>{if(busy||!pendingCode)return;busy=true;$('pair').disabled=true;$('status').textContent='Emparejando dispositivo…';const c=new AbortController(),timer=setTimeout(()=>c.abort(),20000);try{const data=await pair(pendingCode,fetch,c.signal);pendingCode='';localStorage.setItem(SESSION_KEY,data.token);render('Dispositivo conectado. Puedes usar tu IA personal en los proyectos.');}catch(e){render(e.name==='AbortError'?'Tiempo agotado. Comprueba la sesión o solicita otro enlace.':e.message);}finally{clearTimeout(timer);busy=false;$('pair').disabled=false;}});
+window.addEventListener('storage',e=>{if(e.key===SESSION_KEY)render();});render();if(readSession()&&!pendingCode)verify();

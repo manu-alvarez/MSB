@@ -1,4 +1,5 @@
-import {listFreeModels,requestPlan,makeCorpus,searchCorpus,evaluateText} from './dive-byok-core.mjs';
+import {listFreeModels,requestPlan,requestPersonalPlan,makeCorpus,searchCorpus,evaluateText} from './dive-byok-core.mjs';
+import {readSession,SESSION_KEY} from '../personal-ai/client.mjs';
 const $=id=>document.getElementById(id);
 let documents=[],version=0,controller=null,modelsController=null,proposal=null;
 const clearProposal=()=>{proposal=null;$('apply').disabled=true;$('discard').disabled=true;};
@@ -8,6 +9,10 @@ $('key-clear').onclick=()=>{erase();$('ask-status').textContent='Clave eliminada
 $('abort').onclick=()=>{stop();$('ask-status').textContent='Petición cancelada.';};
 function invalidate(){$('send-consent').checked=false;if(controller){stop();$('ask-status').textContent='Consulta cancelada por edición.';}else clearProposal();}
 $('question').oninput=invalidate;$('model').onchange=invalidate;$('key').oninput=invalidate;
+const ownConsent='Autorizo enviar esta consulta de texto a mi DeepSeek 1214 a través de mi sesión personal dl.new. No incluye archivos ni resultados del laboratorio salvo que yo los copie.';
+const byokConsent=$('send-consent-text').textContent;
+function syncPersonal(){const available=Boolean(readSession());$('personal-option').hidden=!available;if(!available)$('personal-mode').checked=false;const privateMode=available&&$('personal-mode').checked;$('byok-fields').hidden=privateMode;$('send-consent-text').textContent=privateMode?ownConsent:byokConsent;invalidate();}
+$('personal-mode').onchange=syncPersonal;window.addEventListener('storage',e=>{if(e.key===SESSION_KEY)syncPersonal();});syncPersonal();
 window.addEventListener('pagehide',()=>{erase();modelsController?.abort();});
 $('models').onclick=async()=>{
  if(modelsController)return;invalidate();const c=new AbortController();modelsController=c;
@@ -20,12 +25,14 @@ $('models').onclick=async()=>{
 $('ask').onclick=async()=>{
  if(controller)return;clearProposal();$('answer').textContent='Aún no hay respuesta.';
  if(!$('send-consent').checked){$('ask-status').textContent='Confirma primero el envío de esta consulta.';return;}
- if($('model').disabled||!$('key').value.trim()){$('ask-status').textContent='Introduce clave y selecciona un modelo gratuito.';return;}
+ const personal=$('personal-mode').checked,token=personal?readSession():'';
+ if(personal&&!token){$('ask-status').textContent='Activa primero tu sesión personal.';return;}
+ if(!personal&&($('model').disabled||!$('key').value.trim())){$('ask-status').textContent='Introduce clave y selecciona un modelo gratuito.';return;}
  $('send-consent').checked=false;const c=new AbortController();controller=c;
  $('ask').disabled=true;$('abort').disabled=false;$('ask-status').textContent='Comprobando catálogo y solicitando propuesta…';
  const timer=setTimeout(()=>c.abort(),40000);
- try{const result=await requestPlan({key:$('key').value,model:$('model').value,question:$('question').value,signal:c.signal});if(controller!==c)return;
- proposal=result.action;$('answer').textContent=result.explanation;$('ask-status').textContent=proposal?'Coste confirmado por OpenRouter: 0. Propuesta recibida: '+proposal.label+'. No se ejecutó ninguna acción.':'Coste confirmado por OpenRouter: 0. Respuesta recibida sin acción.';
+ try{const result=personal?await requestPersonalPlan({token,question:$('question').value,signal:c.signal}):await requestPlan({key:$('key').value,model:$('model').value,question:$('question').value,signal:c.signal});if(controller!==c)return;
+ proposal=result.action;$('answer').textContent=result.explanation;$('ask-status').textContent=(personal?'DeepSeek 1214 · cuota personal. ':'Coste confirmado por OpenRouter: 0. ')+(proposal?'Propuesta recibida: '+proposal.label+'. No se ejecutó ninguna acción.':'Respuesta recibida sin acción.');
  $('apply').disabled=!proposal;$('discard').disabled=!proposal;}
  catch(e){if(controller===c)$('ask-status').textContent=e.name==='AbortError'?'Tiempo agotado o petición cancelada.':e.message;}
  finally{clearTimeout(timer);if(controller===c){controller=null;$('ask').disabled=false;$('abort').disabled=true;}}

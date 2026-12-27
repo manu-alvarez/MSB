@@ -1,3 +1,4 @@
+import {personalCompletion,verifySession} from '../personal-ai/client.mjs';
 const API='https://openrouter.ai/api/v1';
 const ZERO=/^0+(?:\.0+)?$/;
 const RULES=Object.freeze({
@@ -26,12 +27,22 @@ export async function listFreeModels(fetcher=fetch,signal){
  const body=await json(await fetcher(API+'/models',{signal,cache:'no-store',credentials:'omit',redirect:'error'}));
  const list=freeModels(body.data);if(!list.length)throw Error('No hay modelos verificados a coste cero.');return list;
 }
+function planMessages(question){
+ return [{role:'system',content:'Eres un asistente de ingeniería IA. Responde en español, solo JSON estricto con dos campos: explanation (texto breve), action (null o uno de catalog, agent, workflow, skill, rag, resources, guided). Propón únicamente navegación interna UIEP. No inventes ejecución, no pidas claves ni datos personales ni compartas información privada. No escribas HTML ni Markdown.'},{role:'user',content:question}];
+}
+export async function requestPersonalPlan({token,question,fetcher=fetch,signal}){
+ if(typeof question!=='string'||question.trim().length<2||question.length>6000)throw Error('Escribe una consulta de 2 a 6000 caracteres.');
+ await verifySession(token,fetcher,signal);
+ const result=await personalCompletion({token,messages:planMessages(question),max_tokens:600,fetcher,signal});
+ let value;try{value=JSON.parse(result.choices[0].message.content);}catch{throw Error('El modelo no respetó el formato JSON. No se aplicará ninguna acción.');}
+ return normalizePlan(value);
+}
 export async function requestPlan({key,model,question,fetcher=fetch,signal}){
  if(typeof key!=='string'||!key.trim()||key.length>512)throw Error('Introduce tu propia clave.');
  if(typeof question!=='string'||question.trim().length<2||question.length>6000)throw Error('Escribe una consulta de 2 a 6000 caracteres.');
  const available=await listFreeModels(fetcher,signal);
  if(!available.some(m=>m.id===model))throw Error('El modelo ya no cumple el filtro gratuito. No se ha enviado la consulta.');
- const messages=[{role:'system',content:'Eres un asistente de ingeniería IA. Responde en español, solo JSON estricto con dos campos: explanation (texto breve), action (null o uno de catalog, agent, workflow, skill, rag, resources, guided). Propón únicamente navegación interna UIEP. No inventes ejecución, no pidas claves ni datos personales ni compartas información privada. No escribas HTML ni Markdown.'},{role:'user',content:question}];
+ const messages=planMessages(question);
  const body=await json(await fetcher(API+'/chat/completions',{method:'POST',signal,cache:'no-store',credentials:'omit',redirect:'error',headers:{Authorization:'Bearer '+key.trim(),'Content-Type':'application/json'},body:JSON.stringify({model,messages,max_tokens:600,temperature:0.2,usage:{include:true},provider:{allow_fallbacks:false,max_price:{prompt:0,completion:0,request:0}}})}));
  if(body.usage?.cost!==0)throw Error('El proveedor no confirmó coste cero en la respuesta; no se aplicará ninguna acción.');
  if(body.usage?.is_byok!==false)throw Error('No se confirmó uso de infraestructura compartida de OpenRouter, sin claves de proveedor propias; no se aplicará ninguna acción.');
