@@ -1,12 +1,14 @@
-const CACHE = 'msbross-ai-v1';
-const ASSETS = ['./', 'index.html', 'app.js', 'styles.css', 'manifest.json'];
+const CACHE = 'msbross-ai-v3';
+const ASSETS = ['./', 'index.html', 'app.js?v=13', 'styles.css', 'manifest.json'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('msbross-ai-') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
-  if (e.request.url.includes('/api/')) return;
+  const u=new URL(e.request.url), scope=new URL(self.registration.scope);
+  if(e.request.method!=='GET'||u.origin!==scope.origin||!u.pathname.startsWith(scope.pathname)||u.pathname.includes('/api/'))return;
+  if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).catch(()=>caches.open(CACHE).then(c=>c.match('index.html'))));return;}
   e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
 });

@@ -27,7 +27,7 @@
     <span class="mi" id="sidebar-toggle">☰</span>
     <span class="mi" id="new-chat-btn">+ Nuevo</span>
     <div style="flex:1"></div>
-    <span class="sb" id="status-badge">En línea</span>
+    <span class="sb" id="status-badge">Comprobando sesión</span><a id="personal-access" href="https://manuelalvarez.dev/MSB/apps/msbross/" style="font-size:.75rem;color:#4fc3f7">Abrir chat personal en manuelalvarez.dev</a>
   </header>
 
   <div class="main">
@@ -91,7 +91,7 @@
       <div class="stitch-title">⚡ Stitch Prototyper</div>
       <button class="stitch-close" id="stitch-close">✕</button>
     </div>
-    <iframe class="stitch-frame" id="stitch-frame" sandbox="allow-scripts allow-same-origin"></iframe>
+    <iframe class="stitch-frame" id="stitch-frame" sandbox="allow-scripts"></iframe>
   </div>
 
   <!-- Background particles -->
@@ -121,18 +121,6 @@
     animate();
   </script>
 
-  <script>
-    window.MODELS_CONFIG = [
-      { id: 'qwen3.5:4b',                name: 'Qwen 3.5 4B',          provider: 'Ollama', free: true },
-      { id: 'gemma4:latest',              name: 'Gemma 4 8B',           provider: 'Ollama', free: true },
-      { id: 'deepseek-r1:8b',             name: 'DeepSeek R1 8B',       provider: 'Ollama', free: true },
-      { id: 'phi4-mini-reasoning:latest', name: 'Phi-4 Mini Reasoning', provider: 'Ollama', free: true },
-      { id: 'deepseek-v4-pro:cloud',      name: 'DeepSeek V4 Pro',      provider: 'Ollama', free: true },
-      { id: 'gemma4:cloud',               name: 'Gemma 4 32B',          provider: 'Ollama', free: true },
-      { id: 'glm-5.3:cloud',              name: 'GLM 5.3',              provider: 'Ollama', free: true },
-      { id: 'minimax-m3:cloud',           name: 'MiniMax M3',           provider: 'Ollama', free: true },
-    ];
-  </script>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

@@ -3,7 +3,10 @@
 class MSBrOSsAI {
   constructor() {
     this.models = [];
-    this.currentModel = 'qwen3.5:4b';
+    this.currentModel = null;
+    this.backendReady = false;
+    this.personal = null;
+    this.personalModel = 'personal/deepseek';
     this.conversations = {};
     this.currentConvId = null;
     this.isLoading = false;
@@ -14,7 +17,7 @@ class MSBrOSsAI {
     this.cacheDOM();
     this.bindEvents();
     await this.loadModels();
-    this.loadConversations();
+    this.loadCachedConversations();
     this.registerSW();
     if ('speechSynthesis' in window) window.speechSynthesis.getVoices();
   }
@@ -55,7 +58,7 @@ class MSBrOSsAI {
         s.classList.remove('open');
       }
     });
-    this.el.modelSelect.addEventListener('change', (e) => { this.currentModel = e.target.value; });
+    this.el.modelSelect.addEventListener('change', (e) => { this.currentModel = e.target.value || null; this.updateControls(); });
     document.addEventListener('msbross-send', (e) => { this.el.input.value = e.detail.text; this.sendMessage(); });
 
     // Stitch prototyping
@@ -86,117 +89,64 @@ class MSBrOSsAI {
 
   initVoice() {
     const btn = document.getElementById('voice-btn');
+    const attach = document.getElementById('file-btn');
+    if (attach) { attach.disabled = true; attach.title = 'Adjuntos no disponibles en el chat personal de texto'; }
     if (!btn) return;
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let rec = null;
-    if (SR) {
-      rec = new SR();
-      rec.lang = 'es-ES'; rec.continuous = false; rec.interimResults = true;
-      rec.onresult = (e) => {
-        let t = '';
-        for (let i = e.resultIndex; i < e.results.length; i++) t += e.results[i][0].transcript;
-        this.el.input.value = t;
-      };
-    }
-
-    let mediaRecorder = null;
-    let audioChunks = [];
+    if (!SR) { btn.disabled = true; btn.title = 'Dictado no disponible en este navegador'; return; }
+    const rec = new SR();
+    rec.lang = 'es-ES'; rec.continuous = false; rec.interimResults = true;
     let active = false;
-
-    const stopAll = () => {
-      active = false;
-      btn.innerHTML = '🎤'; btn.classList.remove('rec');
-      if (rec) { try { rec.stop(); } catch{} }
-      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-        mediaRecorder.stop();
-      }
+    rec.onresult = e => {
+      let text = '';
+      for (let i=0; i<e.results.length; i++) text += e.results[i][0].transcript;
+      this.el.input.value = text;
     };
-
-    if (rec) {
-      rec.onend = () => { if(active) stopAll(); };
-      rec.onerror = () => { stopAll(); this.showToast('Error de voz'); };
-    }
-
-    btn.addEventListener('click', async () => {
-      if (active) {
-        stopAll();
-      } else {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          // Safari may not support webm, fallback to whatever browser supports
-          mediaRecorder = new MediaRecorder(stream);
-          audioChunks = [];
-
-          mediaRecorder.ondataavailable = e => {
-            if (e.data.size > 0) audioChunks.push(e.data);
-          };
-
-          mediaRecorder.onstop = () => {
-            const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
-            const reader = new FileReader();
-            reader.readAsDataURL(blob);
-            reader.onloadend = () => {
-              this.currentAudio = {
-                data: reader.result.split(',')[1],
-                mimeType: mediaRecorder.mimeType || 'audio/webm'
-              };
-              stream.getTracks().forEach(t => t.stop());
-              // Auto-send voice
-              this.sendMessage();
-            };
-          };
-
-          mediaRecorder.start();
-          if (rec) rec.start();
-          active = true;
-          btn.innerHTML = '⏺'; btn.classList.add('rec');
-        } catch (e) {
-          console.error(e);
-          this.showToast('Voz no disponible o sin permisos');
-        }
-      }
+    rec.onend = () => {active=false; btn.classList.remove('rec');};
+    rec.onerror = () => {active=false; btn.classList.remove('rec'); this.showToast('Dictado no disponible');};
+    btn.addEventListener('click', () => {
+      if (active) { rec.stop(); return; }
+      try { rec.start(); active=true; btn.classList.add('rec'); }
+      catch { this.showToast('No se pudo iniciar el dictado'); }
     });
   }
 
   async loadModels() {
-    // Use pre-injected config if available (instant, no network needed)
-    if (window.MODELS_CONFIG && window.MODELS_CONFIG.length) {
-      this.models = window.MODELS_CONFIG;
-    } else {
-      const FALLBACK = [
-        { id: 'qwen3.5:4b', name: 'Qwen 3.5 4B', provider: 'Ollama', free: true },
-        { id: 'gemma4:latest', name: 'Gemma 4 8B', provider: 'Ollama', free: true },
-        { id: 'deepseek-r1:8b', name: 'DeepSeek R1 8B', provider: 'Ollama', free: true },
-        { id: 'phi4-mini-reasoning:latest', name: 'Phi-4 Mini Reasoning', provider: 'Ollama', free: true },
-      ];
-      let isFallback = false;
+    this.models = [];
+    // The static public build must not send visitor data to a private upstream.
+    // Inference is available only through the verified, explicitly selected owner session.
+    const link = document.getElementById('personal-access');
+    if (location.origin === 'https://manuelalvarez.dev') {
+      if (link) { link.href = '../personal-ai/'; link.textContent = 'Activar sesión personal'; }
       try {
-        const ctrl = new AbortController();
-        setTimeout(() => ctrl.abort(), 2000); // 2s timeout max
-        const resp = await fetch('/_msbross/api/models', { signal: ctrl.signal });
-        if (!resp.ok) throw new Error();
-        this.models = await resp.json();
-        if (!Array.isArray(this.models) || !this.models.length) throw new Error();
-      } catch { 
-        this.models = FALLBACK; 
-        isFallback = true;
-      }
-      this.isStandalone = isFallback;
+        this.personal = await import('../personal-ai/client.mjs');
+        const token = this.personal.readSession();
+        if (token) {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 5000);
+          try {
+            await this.personal.verifySession(token, fetch, ctrl.signal);
+            this.models = [{ id: this.personalModel, name: 'DeepSeek personal (selección explícita)', provider: 'Sesión personal', free: true }];
+          } finally { clearTimeout(timer); }
+        }
+      } catch (e) { this.personal = null; console.warn('Personal session unavailable'); }
     }
     // Populate hidden native select (for sendMessage compatibility)
-    this.el.modelSelect.innerHTML = '';
+    this.el.modelSelect.innerHTML = '<option value="">Seleccionar modelo</option>';
     for (const m of this.models) {
       const opt = document.createElement('option');
       opt.value = m.id; opt.textContent = m.name;
       this.el.modelSelect.appendChild(opt);
     }
-    if (!this.currentModel) this.currentModel = this.models[0]?.id;
-    this.el.modelSelect.value = this.currentModel;
+    this.currentModel = null;
+    this.el.modelSelect.value = this.currentModel || '';
     // Build visual custom picker
     this.initPicker(this.models);
-    this.el.statusBadge.textContent = this.isStandalone
-      ? `En línea (Standalone) · ${this.models.length} modelos`
-      : `En línea · ${this.models.length} modelos`;
+    this.el.statusBadge.textContent = this.models.length
+      ? 'SESIÓN PERSONAL DISPONIBLE · elige el modelo'
+      : 'BACKEND PÚBLICO NO DISPONIBLE';
+    this.updateControls();
+
   }
 
   initPicker(models) {
@@ -226,6 +176,7 @@ class MSBrOSsAI {
         opt.innerHTML = `<span>${m.name}</span>${m.free ? '<span class="mp-free">✦ gratis</span>' : ''}`;
         opt.addEventListener('click', () => {
           this.currentModel = m.id;
+          this.updateControls();
           this.el.modelSelect.value = m.id;
           label.textContent = m.name;
           dd.querySelectorAll('.mp-option').forEach(o => o.classList.remove('selected'));
@@ -237,34 +188,51 @@ class MSBrOSsAI {
     }
 
     // Set initial label
-    const first = models.find(m => m.id === this.currentModel) || models[0];
-    if (first) label.textContent = first.name;
+    label.textContent = models.length ? 'Seleccionar modelo personal' : 'Sin modelos conectados';
 
     // Toggle open/close
     current.addEventListener('click', (e) => {
       e.stopPropagation();
-      picker.classList.toggle('open');
+      if (models.length) picker.classList.toggle('open');
     });
     document.addEventListener('click', () => picker.classList.remove('open'));
   }
 
-  async loadConversations() {
+  loadCachedConversations() {
     try {
-      const res = await fetch('/_msbross/api/conversations');
-      const data = await res.json();
-      this.conversations = {};
-      data.forEach(c => this.conversations[c.id] = c);
+      this.conversations = JSON.parse(localStorage.getItem('msbross-personal-conversations-v1') || '{}');
       this.renderChatList();
-      localStorage.setItem('msbross-convs', JSON.stringify(this.conversations));
-    } catch (e) {
-      console.warn('DB Load failed, using local cache', e);
-      const saved = localStorage.getItem('msbross-convs');
-      if (saved) { try { this.conversations = JSON.parse(saved); this.renderChatList(); } catch {} }
-    }
+    } catch { this.conversations = {}; }
+  }
+
+  updateControls() {
+    const ready = this.currentModel === this.personalModel && Boolean(this.personal?.readSession());
+    this.el.sendBtn.disabled = this.isLoading || !ready;
+    if (this.el.stitchBtn) this.el.stitchBtn.disabled = this.isLoading || !ready;
+  }
+
+  requireModel() {
+    if (location.origin === 'https://manuelalvarez.dev' && this.currentModel === this.personalModel && this.personal?.readSession()) return true;
+    this.showToast('Sin modelo autorizado: selecciona tu IA personal en manuelalvarez.dev. No se ha enviado ninguna solicitud.');
+    return false;
+  }
+
+  async personalChat(messages) {
+    if (!this.requireModel()) throw Error('Modelo personal no seleccionado');
+    if (!window.confirm('Se enviará el texto y su contexto a tu IA personal DeepSeek. ¿Continuar?')) throw Error('Envío cancelado');
+    const token = this.personal.readSession();
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 90000);
+    try {
+      const result = await this.personal.personalCompletion({ token, messages, max_tokens: 1200, temperature: 0.3, signal: ctrl.signal });
+      const text = result.choices[0].message.content.trim();
+      if (!text) throw Error('El modelo no devolvió texto');
+      return text;
+    } finally { clearTimeout(timer); }
   }
 
   saveConversations() {
-    localStorage.setItem('msbross-convs', JSON.stringify(this.conversations));
+    localStorage.setItem('msbross-personal-conversations-v1', JSON.stringify(this.conversations));
     this.renderChatList();
   }
 
@@ -359,333 +327,52 @@ class MSBrOSsAI {
 
   async generateStitch() {
     const prompt = this.el.input.value.trim();
-    if (!prompt && !this.currentAudio) return;
-    if (this.isLoading) return;
-
-    this.el.input.value = '';
-    this.appendMessage('user', prompt + ' *(Generar UI con Stitch)*');
-    if (!this.currentConvId || !this.conversations[this.currentConvId]) this.newChat();
-
-    this.el.welcomeScreen.style.display = 'none';
-    this.el.messages.style.display = 'flex';
-
-    const conv = this.conversations[this.currentConvId];
-    if (conv.title === 'New Chat') conv.title = "Stitch: " + prompt.substring(0, 30);
-    conv.messages.push({ role: 'user', content: prompt + ' *(Generar UI con Stitch)*', timestamp: Date.now() });
-    this.saveConversations();
-
-    const typingDiv = document.createElement('div');
-    typingDiv.className = 'msg a';
-    typingDiv.innerHTML = '<div class="av">M</div><div class="b"><div class="td"><span></span><span></span><span></span></div></div>';
-    this.el.messages.appendChild(typingDiv);
-    this.scrollToBottom();
-
-    this.isLoading = true; this.el.sendBtn.disabled = true; this.el.stitchBtn.disabled = true;
-
+    if (!prompt || this.isLoading || !this.requireModel()) return;
+    this.isLoading = true; this.updateControls();
     try {
-      const history = conv.messages.slice(0, -1);
-      const systemPrompt = `Eres un experto diseñador UI/UX y programador Frontend. Tu tarea es generar el código de una interfaz solicitada usando HTML, CSS y JS, todo en un solo archivo. IMPORTANTE: Tu respuesta SOLO debe contener código, nada de explicaciones antes o después. Envuelve todo en un bloque \`\`\`html. Utiliza CSS moderno y un diseño espectacular y minimalista.`;
-      
-      const payload = { 
-        model: this.currentModel, 
-        message: `${systemPrompt}\n\nRequerimiento: ${prompt}`, 
-        conversation_id: this.currentConvId, 
-        history: [] // Don't send history to avoid confusing the UI generation
-      };
-      
-      this.currentAudio = null;
-
-      let resp;
-      try {
-        resp = await fetch('/_msbross/api/chat', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (!resp.ok) throw new Error('Status ' + resp.status);
-      } catch (err) {
-        typingDiv.remove();
-        await this.streamSimulatedStitch(prompt, conv);
-        this.isLoading = false; this.el.sendBtn.disabled = false; this.el.stitchBtn.disabled = false;
-        return;
-      }
-
-      typingDiv.remove();
-
-      const reader = resp.body.getReader();
-      const dec = new TextDecoder();
-      let fullContent = '';
-      
-      let bubble = document.createElement('div');
-      bubble.className = 'msg a';
-      let av = document.createElement('div'); av.className = 'av'; av.textContent = 'M';
-      let bd = document.createElement('div'); bd.className = 'b';
-      bubble.appendChild(av); bubble.appendChild(bd);
-      this.el.messages.appendChild(bubble);
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        const lines = dec.decode(value).split('\n');
-        for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            const data = line.slice(6);
-            if (data === '[DONE]') continue;
-            try {
-              const chunk = JSON.parse(data);
-              if (chunk.type === 'text') {
-                fullContent += chunk.content;
-                bd.innerHTML = "Generando UI con Stitch...<br><i>(El código no se mostrará aquí, se abrirá el visor al terminar)</i>";
-                this.scrollToBottom();
-              }
-            } catch {}
-          }
-        }
-      }
-
-      conv.messages.push({ role: 'assistant', content: fullContent, timestamp: Date.now() });
-      this.saveConversations();
-      
-      // Extract HTML content
-      let htmlCode = fullContent;
-      const htmlMatch = fullContent.match(/```html\s*([\s\S]*?)```/);
-      if (htmlMatch) {
-        htmlCode = htmlMatch[1];
-      } else {
-        const codeMatch = fullContent.match(/```[\w]*\s*([\s\S]*?)```/);
-        if (codeMatch) htmlCode = codeMatch[1];
-      }
-
-      // Show in iframe
-      bd.innerHTML = `UI generada con éxito. <a href="#" onclick="document.getElementById('stitch-viewer').classList.add('open');return false;">Abrir visor</a>`;
+      const fullContent = await this.personalChat([
+        { role: 'system', content: 'Genera HTML, CSS y JS en un único documento HTML. Devuelve exclusivamente el código.' },
+        { role: 'user', content: prompt }
+      ]);
+      const code = fullContent.match(/```html\s*([\s\S]*?)```/i)?.[1] || fullContent;
+      if (!/<[a-z][\s\S]*>/i.test(code)) throw Error('El resultado no contiene HTML válido.');
+      if (!this.currentConvId || !this.conversations[this.currentConvId]) this.newChat();
+      const conv = this.conversations[this.currentConvId];
+      conv.title = conv.title === 'New Chat' ? 'Stitch: ' + prompt.slice(0,30) : conv.title;
+      conv.messages.push({role: 'user',content: prompt,timestamp: Date.now()},{role: 'assistant',content: fullContent,timestamp: Date.now()});
+      this.appendMessage('user', prompt);
+      this.appendMessage('assistant', fullContent);
+      this.el.input.value = '';
+      this.el.welcomeScreen.style.display = 'none';
+      this.el.messages.style.display = 'flex';
+      this.el.stitchFrame.srcdoc = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; connect-src \'none\'; form-action \'none\'; base-uri \'none\'">' + code;
       this.el.stitchViewer.classList.add('open');
-      const doc = this.el.stitchFrame.contentDocument || this.el.stitchFrame.contentWindow.document;
-      doc.open();
-      doc.write(htmlCode);
-      doc.close();
-
-    } catch (e) { 
-      typingDiv.remove(); 
-      await this.streamSimulatedStitch(prompt, conv);
-    }
-
-    this.isLoading = false; this.el.sendBtn.disabled = false; this.el.stitchBtn.disabled = false;
+      this.saveConversations();
+    } catch (e) { this.showToast(e.message || 'No se pudo generar la interfaz.'); }
+    finally { this.isLoading = false; this.updateControls(); }
   }
 
   async sendMessage() {
     const text = this.el.input.value.trim();
-    if ((!text && !this.currentAudio) || this.isLoading) return;
-
-    this.el.input.value = '';
-    this.appendMessage('user', text || '🎙️ *(Audio)*');
-
-    if (!this.currentConvId || !this.conversations[this.currentConvId]) this.newChat();
-
-    this.el.welcomeScreen.style.display = 'none';
-    this.el.messages.style.display = 'flex';
-
-    const conv = this.conversations[this.currentConvId];
-    if (conv.title === 'New Chat') conv.title = text.substring(0, 50);
-    conv.messages.push({ role: 'user', content: text, timestamp: Date.now() });
-    this.saveConversations();
-
-    const typingDiv = document.createElement('div');
-    typingDiv.className = 'msg a';
-    typingDiv.innerHTML = '<div class="av">M</div><div class="b"><div class="td"><span></span><span></span><span></span></div></div>';
-    this.el.messages.appendChild(typingDiv);
-    this.scrollToBottom();
-
-    this.isLoading = true; this.el.sendBtn.disabled = true;
-
+    if (!text || this.isLoading || !this.requireModel()) return;
+    this.isLoading = true; this.updateControls();
     try {
-      const history = conv.messages.slice(0, -1);
-      const payload = { model: this.currentModel, message: text, conversation_id: this.currentConvId, history };
-      this.currentAudio = null;
-
-      let resp;
-      try {
-        resp = await fetch('/_msbross/api/chat', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (!resp.ok) throw new Error('Status ' + resp.status);
-      } catch (err) {
-        typingDiv.remove();
-        await this.streamSimulatedResponse(text, conv);
-        this.isLoading = false; this.el.sendBtn.disabled = false;
-        return;
-      }
-
-      typingDiv.remove();
-
-      const msgDiv = document.createElement('div');
-      msgDiv.className = 'msg a';
-      msgDiv.innerHTML = '<div class="av">M</div><div class="b"></div>';
-      this.el.messages.appendChild(msgDiv);
-      const bubble = msgDiv.querySelector('.b');
-      let fullContent = '';
-
-      const reader = resp.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
-
-        for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            const data = line.slice(6);
-            if (data === '[DONE]') continue;
-            try {
-              const chunk = JSON.parse(data);
-              if (chunk.type === 'text') {
-                fullContent += chunk.content;
-                bubble.innerHTML = this.renderContent(fullContent);
-                this.scrollToBottom();
-              } else if (chunk.type === 'error') {
-                bubble.innerHTML = `<span style="color:var(--md-error)">Error: ${chunk.content}</span>`;
-              }
-            } catch {}
-          }
-        }
-      }
-
-      conv.messages.push({ role: 'assistant', content: fullContent, timestamp: Date.now() });
+      const conv = this.conversations[this.currentConvId];
+      const history = (conv?.messages || []).slice(-12).filter(m => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string').map(m => ({role:m.role, content:m.content}));
+      const answer = await this.personalChat([{role:'system',content:'Eres Adele, asistente de MSBross. Responde en español, de forma útil y profesional.'},...history,{role:'user',content:text}]);
+      if (!this.currentConvId || !this.conversations[this.currentConvId]) this.newChat();
+      const current = this.conversations[this.currentConvId];
+      if (current.title === 'New Chat') current.title = text.slice(0,50);
+      current.messages.push({role:'user',content:text,timestamp:Date.now()},{role:'assistant',content:answer,timestamp:Date.now()});
+      this.appendMessage('user', text);
+      this.appendMessage('assistant', answer);
+      this.el.input.value = '';
+      this.el.welcomeScreen.style.display = 'none';
+      this.el.messages.style.display = 'flex';
       this.saveConversations();
-      this.speak(fullContent);
-    } catch (e) { 
-      typingDiv.remove(); 
-      await this.streamSimulatedResponse(text, conv);
-    }
-
-    this.isLoading = false; this.el.sendBtn.disabled = false;
-  }
-
-  async streamSimulatedResponse(prompt, conv) {
-    const msgDiv = document.createElement('div');
-    msgDiv.className = 'msg a';
-    msgDiv.innerHTML = '<div class="av">M</div><div class="b"></div>';
-    this.el.messages.appendChild(msgDiv);
-    const bubble = msgDiv.querySelector('.b');
-    
-    const lower = prompt.toLowerCase();
-    const model = this.currentModel;
-    let fullResponse = '';
-    
-    if (model.includes('deepseek-r1')) {
-      fullResponse += `<think>\nAnalizando solicitud: "${prompt}"\n1. Identificar objetivo arquitectural y restricciones de ejecución.\n2. Evaluar modelo de inferencia DeepSeek-R1 (cadena de razonamiento activa).\n3. Sintetizar solución robusta y bien documentada con buenas prácticas.\n</think>\n\n`;
-    }
-    
-    if (lower.includes('msb') || lower.includes('portfolio') || lower.includes('proyecto') || lower.includes('servicios') || lower.includes('arquitectura')) {
-      fullResponse += `### 🚀 MSB Ecosystem Architecture\n\nEl ecosistema **MSB** integra una plataforma distribuida de **35 micro-aplicaciones y agentes inteligentes** con capacidad operativa dual:\n\n- **Malla de Red Privada:** Conectividad Mesh mediante Tailscale (\`100.100.2.10\`) y túneles Cloudflare Zero Trust.\n- **Orquestación de Procesos:** Gestión supervisada con PM2 (\`ecosystem.desktop.config.cjs\`).\n- **Inferencia de Modelos Locales:** Servidor Ollama local en puerto 11434 con modelos reales (\`qwen3.5:4b\`, \`deepseek-r1:8b\`, \`gemma4\`, \`phi4-mini\`).\n- **Despliegue Global Standalone:** Modo 100% independiente en GitHub Pages sin dependencias de servidor backend.\n\n¿Deseas inspeccionar algún servicio específico o revisar telemetría?`;
-    } else if (lower.includes('codigo') || lower.includes('code') || lower.includes('javascript') || lower.includes('python') || lower.includes('react') || lower.includes('funcion') || lower.includes('función') || lower.includes('api')) {
-      fullResponse += `Aquí tienes la implementación modular y optimizada para tu solicitud:\n\n\`\`\`javascript\n// Implementación modular ES6+ con gestión robusta de estados\nexport async function executePipeline(input, config = {}) {\n  try {\n    const response = await fetch('/api/process', {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ data: input, ...config })\n    });\n    \n    if (!response.ok) throw new Error(\`HTTP \${response.status}\`);\n    const result = await response.json();\n    return { success: true, data: result };\n  } catch (error) {\n    console.error('[Pipeline Error]:', error);\n    return { success: false, error: error.message };\n  }\n}\n\`\`\`\n\n**Aspectos técnicos destacados:**\n1. Tipado defensivo y desestructuración con parámetros opcionales.\n2. Manejo controlado de excepciones sin interrumpir el hilo principal.\n3. Compatible con entornos de producción y navegadores modernos.`;
-    } else if (lower.includes('hola') || lower.includes('buenas') || lower.includes('saludos') || lower.includes('quien eres') || lower.includes('quién eres')) {
-      fullResponse += `¡Hola! Soy **MSBrOSs AI**, tu copiloto de ingeniería e inteligencia artificial. Estoy operando en **Modo Standalone High-Performance** con el modelo **${model}**.\n\nPuedo ayudarte con:\n- ⚡ Generación de interfaces y prototipos en tiempo real con **Stitch**.\n- 🧠 Razonamiento paso a paso con **DeepSeek-R1**.\n- 💻 Arquitectura de software, optimización frontend y APIs.\n- 🎙️ Entrada y salida por voz mediante Web Audio API.\n\n¿En qué podemos avanzar hoy?`;
-    } else {
-      fullResponse += `Entendido. Analizando tu requerimiento sobre **"${prompt}"** con el modelo **${model}**:\n\n1. **Puntos Clave:** El análisis indica que la estructura requiere un enfoque pragmático, modular y de baja latencia.\n2. **Estrategia Recomendada:**\n   - Establecer contratos de datos claros y predecibles.\n   - Minimizar dependencias externas para garantizar resiliencia offline.\n   - Implementar telemetría y validaciones preventivas en cada capa.\n\nSi necesitas que profundicemos en algún aspecto específico o generemos código para esto, dímelo y lo preparamos al instante.`;
-    }
-    
-    let currentLen = 0;
-    const chunkSize = 4;
-    while (currentLen < fullResponse.length) {
-      currentLen += chunkSize;
-      const slice = fullResponse.slice(0, currentLen);
-      bubble.innerHTML = this.renderContent(slice);
-      this.scrollToBottom();
-      await new Promise(r => setTimeout(r, 20));
-    }
-    
-    conv.messages.push({ role: 'assistant', content: fullResponse, timestamp: Date.now() });
-    this.saveConversations();
-    this.speak(fullResponse);
-  }
-
-  async streamSimulatedStitch(prompt, conv) {
-    const msgDiv = document.createElement('div');
-    msgDiv.className = 'msg a';
-    msgDiv.innerHTML = '<div class="av">M</div><div class="b">Generando interfaz con Stitch AI...</div>';
-    this.el.messages.appendChild(msgDiv);
-    const bubble = msgDiv.querySelector('.b');
-    
-    await new Promise(r => setTimeout(r, 500));
-    
-    const title = prompt.length > 30 ? prompt.substring(0, 30) + '...' : prompt;
-    const htmlCode = `<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${title}</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: #0b0f19; color: #f1f5f9; min-height: 100vh; display: flex; flex-direction: column; padding: 24px; }
-    .header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.08); margin-bottom: 24px; }
-    .title { font-size: 22px; font-weight: 700; background: linear-gradient(135deg, #38bdf8, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .tag { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; text-transform: uppercase; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
-    .card { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 20px; backdrop-filter: blur(12px); transition: transform 0.2s, border-color 0.2s; }
-    .card:hover { transform: translateY(-3px); border-color: rgba(56, 189, 248, 0.4); }
-    .card-label { font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
-    .card-value { font-size: 28px; font-weight: 800; color: #fff; margin-bottom: 6px; }
-    .card-delta { font-size: 12px; color: #10b981; display: flex; align-items: center; gap: 4px; }
-    .action-panel { background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 16px; padding: 24px; flex: 1; }
-    .input-row { display: flex; gap: 12px; margin-top: 16px; }
-    input { flex: 1; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 12px 16px; color: #fff; font-size: 14px; outline: none; }
-    input:focus { border-color: #38bdf8; }
-    button { background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff; border: none; border-radius: 10px; padding: 12px 20px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
-    button:hover { opacity: 0.9; }
-    .log-item { background: rgba(255,255,255,0.02); border-left: 3px solid #38bdf8; padding: 10px 14px; border-radius: 4px; font-size: 13px; margin-top: 8px; font-family: monospace; }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <div class="title">${title}</div>
-    <span class="tag">Stitch Live UI</span>
-  </div>
-  <div class="grid">
-    <div class="card">
-      <div class="card-label">Rendimiento Inferencia</div>
-      <div class="card-value">124 tok/s</div>
-      <div class="card-delta">↑ 14% vs baseline</div>
-    </div>
-    <div class="card">
-      <div class="card-label">Latencia Malla</div>
-      <div class="card-value">8 ms</div>
-      <div class="card-delta">⚡ Óptimo (Tailscale)</div>
-    </div>
-    <div class="card">
-      <div class="card-label">Disponibilidad</div>
-      <div class="card-value">100%</div>
-      <div class="card-delta">● Producción Global</div>
-    </div>
-  </div>
-  <div class="action-panel">
-    <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 8px;">Consola Interactiva</h3>
-    <p style="font-size: 13px; color: #94a3b8;">Componente reactivo generado en tiempo real por Stitch para: "${prompt}".</p>
-    <div class="input-row">
-      <input type="text" id="test-in" placeholder="Escribe un comando o parámetro para probar..." value="Ejecutar análisis en tiempo real" />
-      <button onclick="document.getElementById('log-box').innerHTML += '<div class=\\'log-item\\'>[' + new Date().toLocaleTimeString() + '] ' + document.getElementById('test-in').value + ' -> OK</div>';">Disparar Acción</button>
-    </div>
-    <div id="log-box" style="margin-top: 16px;">
-      <div class="log-item">[${new Date().toLocaleTimeString()}] Inicialización de entorno completada con éxito.</div>
-    </div>
-  </div>
-</body>
-</html>`;
-
-    bubble.innerHTML = `UI generada con éxito con Stitch. <a href="#" onclick="document.getElementById('stitch-viewer').classList.add('open');return false;">Abrir visor</a>`;
-    this.el.stitchViewer.classList.add('open');
-    const doc = this.el.stitchFrame.contentDocument || this.el.stitchFrame.contentWindow.document;
-    doc.open();
-    doc.write(htmlCode);
-    doc.close();
-    
-    conv.messages.push({ role: 'assistant', content: '```html\n' + htmlCode + '\n```', timestamp: Date.now() });
-    this.saveConversations();
+      this.speak(answer);
+    } catch (e) { this.showToast(e.message || 'No se pudo obtener una respuesta del modelo.'); }
+    finally { this.isLoading = false; this.updateControls(); }
   }
 
   speak(text) {
