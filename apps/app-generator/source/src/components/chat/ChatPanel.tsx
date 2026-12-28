@@ -28,8 +28,8 @@ export const ChatPanel: React.FC = () => {
   const { mutate: generateApp, isPending } = useGeminiApi();
 
   const handleSend = () => {
-    if (!input.trim() || isPending || (mode === 'personal' && (!personalConsent || !personalAvailable))) return;
-    generateApp(input.trim());
+    if (!input.trim() || isPending || !personalConsent || (mode === 'personal' && !personalAvailable)) return;
+    generateApp(mode === 'personal' ? input.trim() : {prompt: input.trim(), consent: personalConsent});
     setInput('');
   };
 
@@ -59,15 +59,15 @@ export const ChatPanel: React.FC = () => {
           </div>
         </div>
 
-        {(personalAvailable || mode === 'personal') && (
+        {(
           <div className="p-3 border-b border-white/5 text-xs text-white space-y-2">
             <label className="flex items-center gap-2">Proveedor
-              <select aria-label="Proveedor de generación" value={mode} disabled={isPending} onChange={(e) => { setMode(e.target.value === 'personal' ? 'personal' : 'public'); setPersonalConsent(false); }} className="bg-black border border-white/20 rounded-lg p-2 text-white">
-                <option value="public">Estándar · Gemini</option>
+              <select aria-label="Proveedor de generación" value={mode} disabled={isPending} onChange={(e) => { setMode(e.target.value === 'personal' ? 'personal' : 'public'); setPersonalConsent(false); setInput(''); }} className="bg-black border border-white/20 rounded-lg p-2 text-white">
+                <option value="public">OpenRouter Free · clave propia</option>
                 <option value="personal" disabled={!personalAvailable}>DeepSeek 1214 personal</option>
               </select>
             </label>
-            {mode === 'personal' && <label className="flex items-start gap-2"><input type="checkbox" checked={personalConsent} disabled={isPending || !personalAvailable} onChange={(e) => setPersonalConsent(e.target.checked)} /> Autorizo enviar mis indicaciones e historial de esta conversación personal a dl.new. No se enviará al proveedor público.</label>}
+            <label className="flex items-start gap-2"><input type="checkbox" checked={personalConsent} disabled={isPending || (mode === 'personal' && !personalAvailable)} onChange={(e) => setPersonalConsent(e.target.checked)} /> {mode === 'personal' ? 'Autorizo enviar mis indicaciones e historial de esta conversación personal a dl.new. No se enviará al proveedor público.' : 'Autorizo enviar las indicaciones y el historial de esta conversación pública a OpenRouter y sus proveedores gratuitos. Configura primero tu clave en Ajustes; no incluyas datos privados.'}</label>
             {mode === 'personal' && <a className="underline" href="/MSB/apps/personal-ai/" target="_blank" rel="noopener noreferrer">Gestionar acceso personal</a>}
           </div>
         )}
@@ -134,7 +134,7 @@ export const ChatPanel: React.FC = () => {
             <div className="flex items-end pb-1">
               <button 
                 onClick={handleSend}
-                disabled={isPending || !input.trim() || (mode === 'personal' && (!personalConsent || !personalAvailable))}
+                disabled={isPending || !input.trim() || !personalConsent || (mode === 'personal' && !personalAvailable)}
                 className={cn(
                   "w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-200",
                   input.trim() && !isPending

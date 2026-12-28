@@ -10,12 +10,6 @@ function cn(...inputs: (string | undefined | null | false)[]) {
   return twMerge(clsx(inputs));
 }
 
-const extractHTML = (text: string) => {
-  const regex = /```(?:html)?\n([\s\S]*?)```/;
-  const match = text.match(regex);
-  return match ? match[1].trim() : text;
-};
-
 export const SandboxPortal: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'preview' | 'code'>('preview');
   const [copied, setCopied] = useState(false);
@@ -27,12 +21,8 @@ export const SandboxPortal: React.FC = () => {
   const generatedCode = useMemo(() => {
     const assistantMessages = messages.filter(m => m.role === 'assistant');
     if (assistantMessages.length === 0) return null;
-    if (mode === 'personal') {
-      for (const msg of [...assistantMessages].reverse()) { const html = personalHtml(msg.content); if (html) return html; }
-      return null;
-    }
-    const lastMsg = assistantMessages[assistantMessages.length - 1].content;
-    return extractHTML(lastMsg);
+    for (const msg of [...assistantMessages].reverse()) { const html = personalHtml(msg.content); if (html) return html; }
+    return null;
   }, [messages, mode]);
 
   const copyToClipboard = () => {

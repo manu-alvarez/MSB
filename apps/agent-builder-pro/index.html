@@ -1519,15 +1519,15 @@ Debes siempre..." oninput="updatePreview(); updateCharCount()"></textarea>
                     <div class="provider-grid">
                         <button class="provider-btn active" data-provider="openrouter" onclick="selectProvider('openrouter')">
                             OpenRouter
-                            <span class="free-badge">FREE</span>
+                            <span class="free-badge">0 USD verificado</span>
                         </button>
                         <button class="provider-btn" data-provider="groq" onclick="selectProvider('groq')">
                             Groq
-                            <span class="free-badge">FREE</span>
+                            <span class="local-badge">PLAN NO VERIFICADO</span>
                         </button>
                         <button class="provider-btn" data-provider="together" onclick="selectProvider('together')">
                             Together AI
-                            <span class="free-badge">FREE</span>
+                            <span class="local-badge">CRÉDITOS</span>
                         </button>
                         <button class="provider-btn" data-provider="ollama" onclick="selectProvider('ollama')">
                             Ollama
@@ -1541,6 +1541,7 @@ Debes siempre..." oninput="updatePreview(); updateCharCount()"></textarea>
                         </button>
                     </div>
 
+                    <p style="font-size:.77rem;line-height:1.45;margin:0 0 .65rem;color:var(--text-muted)">Modo coste cero: OpenRouter verifica precios en tiempo real; Ollama utiliza únicamente modelos locales instalados. Las demás APIs no se habilitan si no se puede garantizar coste cero. La prueba no genera texto; tu clave no se guarda.</p>
                     <div class="model-select">
                         <label class="form-label">Modelo</label>
                         <select class="form-select" id="modelSelect" onchange="updateModel()">
@@ -1549,9 +1550,9 @@ Debes siempre..." oninput="updatePreview(); updateCharCount()"></textarea>
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">API Key</label>
+                        <label class="form-label">Tu API Key (BYOK · sólo esta sesión)</label>
                         <div class="api-key-container">
-                            <input type="password" class="form-input" id="apiKey" placeholder="sk-..." oninput="updateApiKey()">
+                            <input type="password" autocomplete="off" class="form-input" id="apiKey" placeholder="Tu propia clave OpenRouter" oninput="updateApiKey()">
                             <button class="api-key-toggle" onclick="toggleApiKeyVisibility()">
                                 <svg id="eyeIcon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
@@ -1562,7 +1563,7 @@ Debes siempre..." oninput="updatePreview(); updateCharCount()"></textarea>
                     </div>
 
                     <button class="btn btn-primary" style="width: 100%;" onclick="testConnection()" id="testConnectionBtn">
-                        <span>🔄</span> Probar Conexión
+                        <span>🔄</span> Probar conexión sin inferencia
                     </button>
 
                     <div class="connection-status" id="connectionStatus" style="display: none;">
@@ -1728,87 +1729,71 @@ Debes siempre..." oninput="updatePreview(); updateCharCount()"></textarea>
             openrouter: {
                 name: 'OpenRouter',
                 endpoint: 'https://openrouter.ai/api/v1/chat/completions',
+                catalog: 'https://openrouter.ai/api/v1/models',
+                keyEndpoint: 'https://openrouter.ai/api/v1/key',
                 requiresApiKey: true,
-                models: [
-                    { id: 'openai/gpt-3.5-turbo', name: 'GPT-3.5 Turbo', free: true },
-                    { id: 'openai/gpt-4o-mini', name: 'GPT-4o Mini', free: true },
-                    { id: 'anthropic/claude-3-haiku', name: 'Claude 3 Haiku', free: true },
-                    { id: 'google/gemini-pro-1.5', name: 'Gemini Pro 1.5', free: true },
-                    { id: 'mistralai/mistral-7b-instruct', name: 'Mistral 7B', free: true },
-                    { id: 'meta-llama/llama-3-8b-instruct', name: 'Llama 3 8B', free: true },
-                    { id: 'openai/gpt-4o', name: 'GPT-4o', free: false },
-                    { id: 'anthropic/claude-3-opus', name: 'Claude 3 Opus', free: false }
-                ],
-                defaultModel: 'openai/gpt-3.5-turbo',
-                header: { 'HTTP-Referer': 'https://ai-agent-builder.local', 'X-Title': 'AI Agent Builder' }
-            },
-            groq: {
-                name: 'Groq',
-                endpoint: 'https://api.groq.com/openai/v1/chat/completions',
-                requiresApiKey: true,
-                models: [
-                    { id: 'llama-3.1-8b-instant', name: 'Llama 3.1 8B', free: true },
-                    { id: 'llama-3.2-11b-text-preview', name: 'Llama 3.2 11B', free: true },
-                    { id: 'mixtral-8x7b-32768', name: 'Mixtral 8x7B', free: true },
-                    { id: 'gemma2-9b-it', name: 'Gemma 2 9B', free: true }
-                ],
-                defaultModel: 'llama-3.1-8b-instant',
-                header: {}
-            },
-            together: {
-                name: 'Together AI',
-                endpoint: 'https://api.together.ai/v1/chat/completions',
-                requiresApiKey: true,
-                models: [
-                    { id: 'meta-llama/Llama-3-8b-chat-hf', name: 'Llama 3 8B', free: true },
-                    { id: 'mistralai/Mistral-7B-Instruct-v0.2', name: 'Mistral 7B', free: true },
-                    { id: 'Qwen/Qwen2-7B-Instruct', name: 'Qwen 2 7B', free: true },
-                    { id: 'google/gemma-2-9b-it', name: 'Gemma 2 9B', free: true }
-                ],
-                defaultModel: 'meta-llama/Llama-3-8b-chat-hf',
-                header: {}
+                available: true
             },
             ollama: {
                 name: 'Ollama (Local)',
                 endpoint: 'http://localhost:11434/api/chat',
+                catalog: 'http://localhost:11434/api/tags',
                 requiresApiKey: false,
-                models: [
-                    { id: 'llama3.2', name: 'Llama 3.2', free: true },
-                    { id: 'mistral', name: 'Mistral', free: true },
-                    { id: 'codellama', name: 'Code Llama', free: true },
-                    { id: 'phi3', name: 'Phi-3', free: true },
-                    { id: 'qwen2.5', name: 'Qwen 2.5', free: true }
-                ],
-                defaultModel: 'llama3.2',
-                header: {},
+                available: true,
                 local: true
             },
-            openai: {
-                name: 'OpenAI',
-                endpoint: 'https://api.openai.com/v1/chat/completions',
-                requiresApiKey: true,
-                models: [
-                    { id: 'gpt-4o-mini', name: 'GPT-4o Mini' },
-                    { id: 'gpt-4o', name: 'GPT-4o' },
-                    { id: 'gpt-4-turbo', name: 'GPT-4 Turbo' },
-                    { id: 'gpt-3.5-turbo', name: 'GPT-3.5 Turbo' }
-                ],
-                defaultModel: 'gpt-4o-mini',
-                header: {}
-            },
-            anthropic: {
-                name: 'Anthropic',
-                endpoint: 'https://api.anthropic.com/v1/messages',
-                requiresApiKey: true,
-                models: [
-                    { id: 'claude-3-5-haiku-latest', name: 'Claude 3.5 Haiku' },
-                    { id: 'claude-3-5-sonnet-latest', name: 'Claude 3.5 Sonnet' },
-                    { id: 'claude-3-opus-latest', name: 'Claude 3 Opus' }
-                ],
-                defaultModel: 'claude-3-5-haiku-latest',
-                header: { 'x-api-key': '', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }
-            }
+            groq: {name: 'Groq', available: false, note: 'Existe Free Tier, pero esta app no puede verificar el plan ni garantizar coste cero de tu cuenta.'},
+            together: {name: 'Together AI', available: false, note: 'Requiere créditos; no se ha verificado un coste cero permanente.'},
+            openai: {name: 'OpenAI', available: false, note: 'API de pago: no habilitada en modo coste cero.'},
+            anthropic: {name: 'Anthropic', available: false, note: 'API de pago: no habilitada en modo coste cero.'}
         };
+
+        // OpenRouter publica precios USD por token/solicitud. Sólo se admiten
+        // variantes :free concretas, texto a texto, sin recargos/overrides.
+        function isExactZero(value) {
+            return value === 0 || (typeof value === 'string' && /^0(?:\.0+)?$/.test(value));
+        }
+
+        function verifiedFreeModels(payload) {
+            if (!Array.isArray(payload?.data)) return [];
+            return payload.data.filter(m => typeof m?.id === 'string'
+                && m.id.endsWith(':free') && !m.id.startsWith('~')
+                && m.id !== 'scaledown/toolcall:free'
+                && m.architecture?.input_modalities?.includes('text')
+                && m.architecture?.output_modalities?.includes('text')
+                && m.pricing && isExactZero(m.pricing.prompt) && isExactZero(m.pricing.completion)
+                && Object.values(m.pricing).every(isExactZero))
+                .map(m => ({id: m.id, name: typeof m.name === 'string' ? m.name : m.id, free: true}))
+                .sort((a,b) => a.name.localeCompare(b.name, 'es'));
+        }
+
+        function installedLocalModels(payload) {
+            if (!Array.isArray(payload?.models)) return [];
+            return payload.models.filter(m => typeof (m?.name || m?.model) === 'string'
+                && Number.isFinite(m.size) && m.size > 0
+                && typeof m.digest === 'string' && m.digest.length > 0
+                && !(m.name || m.model).includes(':cloud')
+                && !m.remote_host && !m.remote_model && !m.details?.remote_host && !m.details?.remote_model)
+                .map(m => ({id: m.name || m.model, name: m.name || m.model, local: true}))
+                .sort((a,b) => a.name.localeCompare(b.name, 'es'));
+        }
+
+        async function fetchJson(url, options = {}) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 15000);
+            try {
+                const response = await fetch(url, {cache:'no-store', credentials:'omit', redirect:'error', referrerPolicy:'no-referrer', ...options, signal:controller.signal});
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                return await response.json();
+            } finally { clearTimeout(timer); }
+        }
+
+        async function fetchEligibleModels(provider) {
+            const config = providerConfigs[provider];
+            if (!config?.available) return [];
+            const data = await fetchJson(config.catalog);
+            return provider === 'openrouter' ? verifiedFreeModels(data) : installedLocalModels(data);
+        }
 
         // ============================================
         // HERRAMIENTAS PREDEFINIDAS
@@ -2476,38 +2461,67 @@ ${config.ragSources?.map(s => `- ${s.name} (${s.type})`).join('\n') || 'Ninguna'
         // FUNCIONES DE CONEXIÓN LLM
         // ============================================
         
-        function selectProvider(provider) {
-            state.llm.provider = provider;
-            
-            document.querySelectorAll('.provider-btn').forEach(btn => {
-                btn.classList.toggle('active', btn.dataset.provider === provider);
-            });
-            
-            // Actualizar selector de modelos
-            const config = providerConfigs[provider];
+        let selectionVersion = 0;
+        let catalogModels = [];
+
+        function renderModels(models, placeholder) {
             const select = document.getElementById('modelSelect');
-            select.innerHTML = config.models.map(m => 
-                `<option value="${m.id}">${m.name}${m.free ? ' (Free)' : ''}</option>`
-            ).join('');
-            
-            state.llm.model = config.defaultModel;
-            select.value = config.defaultModel;
-            
-            // Mostrar/ocultar campo de API key
-            document.getElementById('apiKey').parentElement.parentElement.style.display = 
-                config.requiresApiKey ? 'block' : 'none';
-            
-            // Resetear estado de conexión
+            select.replaceChildren();
+            const initial = document.createElement('option');
+            initial.value = ''; initial.textContent = placeholder;
+            select.appendChild(initial);
+            for (const model of models) {
+                const option = document.createElement('option');
+                option.value = model.id;
+                option.textContent = model.name + (model.free ? ' · 0 USD verificado' : ' · instalado localmente');
+                select.appendChild(option);
+            }
+            select.value = '';
+            select.disabled = models.length === 0;
+        }
+
+        async function selectProvider(provider) {
+            const version = ++selectionVersion;
+            const config = providerConfigs[provider];
+            if (!config) return;
+            state.llm.provider = provider;
+            state.llm.model = '';
+            // Nunca enviar la credencial de un proveedor a otro.
+            state.llm.apiKey = '';
             state.llm.connected = false;
-            updateConnectionStatus();
+            catalogModels = [];
+            const key = document.getElementById('apiKey');
+            key.value = '';
+            key.type = 'password';
+            document.getElementById('apiKey').parentElement.parentElement.style.display = config.requiresApiKey ? 'block' : 'none';
+            document.querySelectorAll('.provider-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.provider === provider));
+            renderModels([], config.available ? 'Consultando catálogo oficial…' : 'No habilitado en modo coste cero');
+            updateConnectionStatus(config.available ? 'Consultando catálogo sin inferencia…' : config.note);
+            if (!config.available) return;
+            try {
+                const models = await fetchEligibleModels(provider);
+                if (version !== selectionVersion) return;
+                catalogModels = models;
+                renderModels(models, models.length ? 'Selecciona un modelo' : 'Sin modelos disponibles verificados');
+                updateConnectionStatus(models.length ? 'Selecciona un modelo explícitamente' : 'No se ha verificado ningún modelo para este proveedor.');
+            } catch {
+                if (version !== selectionVersion) return;
+                catalogModels = [];
+                renderModels([], 'Catálogo no disponible');
+                updateConnectionStatus(config.local ? 'Ollama no accesible desde este navegador. Comprueba el servicio y CORS.' : 'No se pudo verificar el catálogo. La IA sigue desactivada.');
+            }
         }
 
         function updateModel() {
             state.llm.model = document.getElementById('modelSelect').value;
+            state.llm.connected = false;
+            updateConnectionStatus();
         }
 
         function updateApiKey() {
-            state.llm.apiKey = document.getElementById('apiKey').value;
+            state.llm.apiKey = document.getElementById('apiKey').value.trim();
+            state.llm.connected = false;
+            updateConnectionStatus();
         }
 
         function toggleApiKeyVisibility() {
@@ -2515,26 +2529,25 @@ ${config.ragSources?.map(s => `- ${s.name} (${s.type})`).join('\n') || 'Ninguna'
             input.type = input.type === 'password' ? 'text' : 'password';
         }
 
-        function updateConnectionStatus() {
+        function updateConnectionStatus(note = '') {
+            const config = providerConfigs[state.llm.provider];
             const dot = document.getElementById('connectionDot');
             const statusDiv = document.getElementById('connectionStatus');
             const statusDot = document.getElementById('statusDot');
             const statusText = document.getElementById('statusText');
-            
-            if (!state.llm.apiKey && providerConfigs[state.llm.provider].requiresApiKey) {
-                dot.className = 'status-dot';
-                statusDiv.style.display = 'flex';
-                statusDot.className = 'status-dot';
-                statusText.textContent = 'API Key requerida';
-            } else if (state.llm.connected) {
-                dot.className = 'status-dot connected';
-                statusDiv.style.display = 'none';
-                enableAiButtons(true);
-            } else {
-                dot.className = 'status-dot';
-                statusDiv.style.display = 'none';
-                enableAiButtons(false);
-            }
+            const chosen = catalogModels.some(m => m.id === state.llm.model);
+            const ready = config.available && chosen && (!config.requiresApiKey || !!state.llm.apiKey);
+            const connected = ready && state.llm.connected;
+            dot.className = 'status-dot' + (connected ? ' connected' : '');
+            statusDot.className = dot.className;
+            statusDiv.style.display = 'flex';
+            statusText.textContent = note || (!config.available ? config.note
+                : !chosen ? 'Selecciona un modelo verificado.'
+                : config.requiresApiKey && !state.llm.apiKey ? 'Introduce tu propia clave API de OpenRouter.'
+                : connected ? 'Credencial y catálogo verificados; inferencia aún no comprobada.'
+                : 'Comprueba la conexión (sin generar texto).');
+            document.getElementById('testConnectionBtn').disabled = !ready;
+            enableAiButtons(connected);
         }
 
         function enableAiButtons(enabled) {
@@ -2544,55 +2557,53 @@ ${config.ragSources?.map(s => `- ${s.name} (${s.type})`).join('\n') || 'Ninguna'
             });
         }
 
+        function currentSelection() {
+            return {provider: state.llm.provider, model: state.llm.model, key: state.llm.apiKey};
+        }
+
+        function sameSelection(selection) {
+            const now = currentSelection();
+            return now.provider === selection.provider && now.model === selection.model && now.key === selection.key;
+        }
+
+        async function assertEligible(selection) {
+            const config = providerConfigs[selection.provider];
+            if (!config?.available || !selection.model || (config.requiresApiKey && !selection.key))
+                throw new Error('Selecciona un modelo permitido y tu clave propia cuando proceda.');
+            const fresh = await fetchEligibleModels(selection.provider);
+            if (!fresh.some(m => m.id === selection.model))
+                throw new Error('El modelo ya no figura como elegible. No se realizará ninguna inferencia.');
+            if (!sameSelection(selection)) throw new Error('La selección cambió.');
+            return config;
+        }
+
         async function testConnection() {
             const btn = document.getElementById('testConnectionBtn');
-            const statusDiv = document.getElementById('connectionStatus');
-            const statusDot = document.getElementById('statusDot');
-            const statusText = document.getElementById('statusText');
-            
+            const selection = currentSelection();
+            state.llm.connected = false;
+            updateConnectionStatus('Verificando catálogo y credencial sin consumir inferencia…');
             btn.disabled = true;
             btn.innerHTML = '<span class="spinner"></span> Verificando...';
-            statusDiv.style.display = 'flex';
-            statusDot.className = 'status-dot';
-            statusText.textContent = 'Verificando conexión...';
-            
             try {
-                const config = providerConfigs[state.llm.provider];
-                const response = await fetch(config.endpoint, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        ...(state.llm.apiKey ? { 'Authorization': `Bearer ${state.llm.apiKey}` } : {}),
-                        ...config.header
-                    },
-                    body: JSON.stringify({
-                        model: state.llm.model,
-                        messages: [{ role: 'user', content: 'Hello' }],
-                        max_tokens: 5
-                    })
-                });
-                
-                if (response.ok) {
-                    state.llm.connected = true;
-                    statusDot.className = 'status-dot connected';
-                    statusText.textContent = `Conectado a ${config.name}`;
-                    document.getElementById('connectionDot').className = 'status-dot connected';
-                    enableAiButtons(true);
-                    showToast('Conexión exitosa', `Conectado a ${config.name}`, 'success');
-                } else {
-                    throw new Error(`HTTP ${response.status}`);
+                const config = await assertEligible(selection);
+                if (selection.provider === 'openrouter') {
+                    const status = await fetchJson(config.keyEndpoint, {headers:{Authorization:'Bearer '+selection.key}});
+                    if (!status || typeof status.data !== 'object' || !status.data) throw new Error('Respuesta de credencial no válida.');
+                    const remaining = status.data.free_model_daily_requests?.remaining;
+                    if (typeof remaining === 'number' && remaining <= 0) throw new Error('Cuota gratuita agotada. No hay fallback de pago.');
                 }
-            } catch (err) {
+                if (!sameSelection(selection)) return;
+                state.llm.connected = true;
+                updateConnectionStatus();
+                showToast('Comprobación correcta', 'Catálogo y acceso verificados sin generar texto.', 'success');
+            } catch(err) {
+                if (!sameSelection(selection)) return;
                 state.llm.connected = false;
-                statusDot.className = 'status-dot error';
-                statusText.textContent = `Error: ${err.message}`;
-                document.getElementById('connectionDot').className = 'status-dot';
-                enableAiButtons(false);
-                showToast('Error de conexión', err.message, 'error');
+                updateConnectionStatus(err.message);
+                showToast('Conexión no verificada', err.message, 'error');
+            } finally {
+                btn.innerHTML = '<span>🔄</span> Probar conexión sin inferencia';
             }
-            
-            btn.disabled = false;
-            btn.innerHTML = '<span>🔄</span> Probar Conexión';
         }
 
         // ============================================
@@ -2601,49 +2612,41 @@ ${config.ragSources?.map(s => `- ${s.name} (${s.type})`).join('\n') || 'Ninguna'
         
         async function callLlm(messages, systemPrompt = '') {
             if (!state.llm.connected) {
-                showToast('Error', 'Conecta con un proveedor LLM primero', 'error');
+                showToast('Error', 'Comprueba primero una conexión permitida.', 'error');
                 return null;
             }
-            
-            const config = providerConfigs[state.llm.provider];
-            
+            const selection = currentSelection();
             try {
-                const body = {
-                    model: state.llm.model,
-                    messages: [
-                        ...(systemPrompt ? [{ role: 'system', content: systemPrompt }] : []),
-                        ...messages
-                    ]
-                };
-                
-                // Añadir max_tokens para evitar respuestas muy largas
-                if (state.llm.provider !== 'anthropic') {
-                    body.max_tokens = 2000;
+                const config = await assertEligible(selection);
+                const conversation = [
+                    ...(systemPrompt ? [{role:'system', content:systemPrompt}] : []),
+                    ...messages
+                ];
+                if (selection.provider === 'openrouter') {
+                    if (!window.confirm('Se enviará el texto al modelo gratuito verificado de OpenRouter con tu propia clave. ¿Continuar?')) return null;
+                    if (!sameSelection(selection)) throw new Error('La selección cambió.');
                 }
-                
-                const response = await fetch(config.endpoint, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        ...(state.llm.apiKey ? { 'Authorization': `Bearer ${state.llm.apiKey}` } : {}),
-                        ...config.header
-                    },
-                    body: JSON.stringify(body)
+                const body = selection.provider === 'ollama'
+                    ? {model:selection.model, messages:conversation, stream:false, options:{num_predict:2000}}
+                    : {model:selection.model, messages:conversation, stream:false, max_tokens:2000,
+                       provider:{max_price:{prompt:0, completion:0, request:0}, allow_fallbacks:false},
+                       plugins:[{id:'web',enabled:false}]};
+                // Jamás combinar modelos, reenviar a otro proveedor ni hacer reintentos de pago.
+                const data = await fetchJson(config.endpoint, {
+                    method:'POST',
+                    headers:{'Content-Type':'application/json', ...(selection.provider === 'openrouter' ? {Authorization:'Bearer '+selection.key} : {})},
+                    body:JSON.stringify(body)
                 });
-                
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}`);
+                if (!sameSelection(selection)) return null;
+                const text = selection.provider === 'ollama' ? data?.message?.content : data?.choices?.[0]?.message?.content;
+                if (typeof text !== 'string' || !text.trim()) throw new Error('Respuesta de texto no válida.');
+                return text;
+            } catch(err) {
+                if (sameSelection(selection)) {
+                    state.llm.connected = false;
+                    updateConnectionStatus(err.message);
                 }
-                
-                const data = await response.json();
-                
-                if (state.llm.provider === 'anthropic') {
-                    return data.content[0].text;
-                }
-                
-                return data.choices[0].message.content;
-            } catch (err) {
-                showToast('Error', `Error en llamada LLM: ${err.message}`, 'error');
+                showToast('Error', 'IA no disponible: ' + err.message, 'error');
                 return null;
             }
         }
