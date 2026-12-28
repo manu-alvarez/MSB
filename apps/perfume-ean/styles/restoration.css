@@ -1,0 +1,40 @@
+/* Integration rules only: the preceding styles derive from the original application. */
+:root{--font-inter:"Inter",system-ui;--font-playfair:"Playfair Display",Georgia;--space-3xl:clamp(4rem,4vw,6rem);color-scheme:dark;--theme-color:var(--clr-accent-gold)}
+[hidden]{display:none!important}
+#atmosphere{width:100%;height:100%;display:block}
+.page-module___8aEwW__backgroundLayer{position:fixed;background:radial-gradient(ellipse at 38% 30%,#222018 0%,transparent 43%),radial-gradient(ellipse at 75% 65%,#20172a 0%,transparent 45%)}
+.page-module___8aEwW__title span{display:inline}
+.page-module___8aEwW__resultsArea:empty{display:none}
+#status:empty{display:none}#status{color:var(--clr-text-secondary);text-align:center;max-width:680px}
+.SearchBar-module__KdGN3G__searchInput{padding-right:clamp(7rem,18vw,10rem)}
+.SearchBar-module__KdGN3G__options{flex-wrap:wrap}
+.ProductCard-module__g-pugq__card{text-align:left;cursor:pointer}
+.ProductCard-module__g-pugq__imageWrapper img{background:#f5f2eb}
+.ProductCard-module__g-pugq__detailValue{overflow-wrap:anywhere}
+.page-module__Lm9l_q__bottleDisplay{max-width:100%;width:min(360px,92%);height:auto}
+.page-module__Lm9l_q__bottleImage{max-height:420px}
+.page-module__Lm9l_q__imageSection{height:auto;min-height:320px}
+.page-module__Lm9l_q__bottlePlaceholder{max-width:100%;height:240px;padding:1rem;text-align:center}
+.page-module__Lm9l_q__expertSummary{overflow-wrap:anywhere}
+.quiet-button{border:1px solid var(--clr-accent-gold);border-radius:999px;color:var(--clr-accent-gold);padding:.6rem 1.15rem;cursor:pointer}
+.quiet-button:disabled{opacity:.35;cursor:not-allowed}
+.source-note{font-size:.77rem;letter-spacing:.02em;color:var(--clr-text-secondary);text-align:center}
+.source-note a{text-decoration:underline;text-underline-offset:.2em;color:var(--clr-accent-gold)}
+#pager{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;justify-content:center}
+button:focus-visible,a:focus-visible{outline:2px solid var(--clr-accent-gold);outline-offset:4px}
+#camera-dialog{color:var(--clr-text-primary);background:var(--clr-surface);border:1px solid var(--clr-accent-gold);border-radius:var(--radius-lg);padding:1.2rem;width:min(92vw,540px);margin:auto}
+#camera-dialog::backdrop{background:#000c;backdrop-filter:blur(8px)}
+.camera-content{display:grid;gap:1rem}.camera-preview{position:relative;overflow:hidden;border-radius:10px;background:#000}.camera-preview video{width:100%;display:block}.camera-preview span{position:absolute;height:2px;background:#d9a514;box-shadow:0 0 15px #d9a514;top:50%;left:10%;width:80%;pointer-events:none}
+#camera-status{color:var(--clr-text-secondary)}.detail-grid{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+@media(max-width:600px){.page-module___8aEwW__main{padding:3rem 1rem}.page-module___8aEwW__contentWrapper{gap:1.75rem}.page-module___8aEwW__title{font-size:clamp(3.1rem,12vw,4.6rem)}.SearchBar-module__KdGN3G__searchInput{padding:1.2rem 6.7rem 1.2rem 1.2rem;font-size:1rem}.SearchBar-module__KdGN3G__searchButton{padding:.75rem 1.04rem}.page-module__Lm9l_q__container{padding:2rem 1rem}.page-module__Lm9l_q__imageSection{min-height:250px}.page-module__Lm9l_q__content{gap:1.5rem}.ProductCard-module__g-pugq__card{padding:1.1rem}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* Accessibility and mobile containment fixes discovered in visual QA. */
+.SearchBar-module__KdGN3G__searchInput::placeholder{color:var(--clr-text-secondary)}
+.SearchBar-module__KdGN3G__optionBtn{color:var(--clr-text-secondary);border-color:color-mix(in srgb,var(--clr-text-secondary) 35%,transparent)}
+.page-module__Lm9l_q__content>*{min-width:0}
+.page-module__Lm9l_q__expertSummary,.page-module__Lm9l_q__noteCard{max-width:100%;overflow-wrap:anywhere;word-break:normal}
+.page-module__Lm9l_q__bottleDisplay{padding:clamp(1rem,4vw,2rem);width:min(360px,100%);min-width:0}
+.page-module__Lm9l_q__bottlePlaceholder{width:100%;min-width:0}
+.detail-grid>*{min-width:0}
+@media(max-width:1023px){.page-module__Lm9l_q__content{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.page-module__Lm9l_q__bottleDisplay{max-width:280px;aspect-ratio:3/3.5}.page-module__Lm9l_q__bottlePlaceholder{height:min(240px,55vw)}}

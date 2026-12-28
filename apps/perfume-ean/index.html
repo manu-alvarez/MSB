@@ -1,318 +1,46 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-<!-- Canonical public route; local and offline installations retain the existing application. -->
-<script>(()=>{const legacy=['','MSB','apps','perfume-ean'].join('/')+'/';const p=location.pathname;if(navigator.onLine!==false&&['manuelalvarez.dev','www.manuelalvarez.dev','manu-alvarez.github.io'].includes(location.hostname)&&(p===legacy||p===legacy+'index.html'))location.replace('https://manuelalvarez.dev/perfume-ean/'+location.search+location.hash);})();</script>
-
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="alternate icon" href="./favicon.ico" />
-    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-    <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Buscador de Perfumes EAN</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      background-color: #0d0d0d;
-      color: #f0f0f0;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      line-height: 1.6;
-      min-height: 100vh;
-      padding: 2rem;
-    }
-    .container { max-width: 1200px; margin: 0 auto; }
-    header { text-align: center; margin-bottom: 2rem; padding: 1.5rem 0; }
-    h1 {
-      font-size: 2.5rem;
-      color: #8a2be2;
-      text-shadow: 0 2px 10px rgba(138,43,226,0.3);
-    }
-    .subtitle { font-size: 1.2rem; color: #b0b0b0; margin-top: 0.5rem; }
-    .search-container {
-      background-color: #1a1a1a;
-      border-radius: 1rem;
-      padding: 1.5rem;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
-      margin-bottom: 2rem;
-    }
-    .search-input {
-      width: 100%;
-      padding: 0.8rem 1rem;
-      border: none;
-      border-radius: 0.5rem;
-      background-color: #0d0d0d;
-      color: #f0f0f0;
-      font-size: 1rem;
-      outline: none;
-      transition: all 0.3s ease;
-    }
-    .search-input:focus { background-color: #1a1a1a; border: 1px solid #8a2be2; }
-    .search-options { display: flex; gap: 1rem; margin-top: 1rem; flex-wrap: wrap; }
-    .search-option {
-      padding: 0.5rem 1rem;
-      border-radius: 0.5rem;
-      background-color: #0d0d0d;
-      color: #f0f0f0;
-      cursor: pointer;
-      transition: all 0.3s ease;
-      border: 1px solid transparent;
-    }
-    .search-option:hover { background-color: #1a1a1a; border-color: #8a2be2; }
-    .search-option.selected { background-color: #8a2be2; color: white; }
-    .api-selector {
-      margin-top: 1rem;
-      padding: 1rem;
-      background-color: #0d0d0d;
-      border-radius: 0.5rem;
-      border: 1px solid #333;
-    }
-    .api-selector label {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      cursor: pointer;
-      font-size: 0.9rem;
-      color: #b0b0b0;
-    }
-    .api-selector input[type="radio"] {
-      accent-color: #8a2be2;
-    }
-    .results-container {
-      background-color: #1a1a1a;
-      border-radius: 1rem;
-      padding: 1.5rem;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
-      min-height: 400px;
-    }
-    .product-card {
-      background-color: #0d0d0d;
-      border-radius: 0.8rem;
-      padding: 1rem;
-      margin-bottom: 1rem;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
-    }
-    .product-card:hover { transform: translateY(-5px); box-shadow: 0 5px 15px rgba(0,0,0,0.4); }
-    .product-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; flex-wrap: wrap; gap: 0.5rem; }
-    .product-name { font-size: 1.2rem; color: #8a2be2; }
-    .product-category {
-      display: inline-block;
-      background-color: #f59e0b;
-      color: #333;
-      padding: 0.2rem 0.5rem;
-      border-radius: 0.3rem;
-      font-size: 0.85rem;
-    }
-    .product-source {
-      display: inline-block;
-      background-color: #10b981;
-      color: #333;
-      padding: 0.15rem 0.4rem;
-      border-radius: 0.25rem;
-      font-size: 0.75rem;
-      font-weight: bold;
-    }
-    .product-details { color: #b0b0b0; margin-bottom: 1rem; }
-    .product-details p { margin-bottom: 0.4rem; }
-    .product-details a { color: #8a2be2; text-decoration: none; }
-    .product-details a:hover { text-decoration: underline; }
-    .product-images { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-    .product-image {
-      width: 80px;
-      height: 80px;
-      object-fit: cover;
-      border-radius: 0.5rem;
-      border: 1px solid #333;
-    }
-    .pagination { display: flex; justify-content: center; gap: 1rem; margin-top: 1.5rem; }
-    .pagination button {
-      background-color: #0d0d0d;
-      color: #f0f0f0;
-      border: 1px solid #8a2be2;
-      border-radius: 0.5rem;
-      padding: 0.5rem 1rem;
-      cursor: pointer;
-      transition: all 0.3s ease;
-    }
-    #submit-search { margin-top: .8rem; background: #8a2be2; color:white; border:0; border-radius:.5rem; padding:.7rem 1.4rem; cursor:pointer; font:inherit; font-weight:600; }
-    #submit-search:disabled { opacity:.5; cursor:wait; }
-    .api-selector a { color: #b393ef; }
-    .pagination button:hover { background-color: #1a1a1a; }
-    .pagination button.active { background-color: #8a2be2; color: white; }
-    .pagination button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .loading { text-align: center; padding: 2rem; color: #b0b0b0; }
-    .error { text-align: center; padding: 2rem; color: #ef4444; }
-    .warning { 
-      background-color: #1a1a1a; 
-      border: 1px solid #f59e0b; 
-      border-radius: 0.5rem; 
-      padding: 1rem; 
-      margin-bottom: 1rem;
-      color: #f59e0b;
-    }
-    .warning strong { color: #f59e0b; }
-    .code-block {
-      background-color: #0d0d0d;
-      border: 1px solid #333;
-      border-radius: 0.5rem;
-      padding: 0.8rem;
-      font-family: monospace;
-      font-size: 0.9rem;
-      overflow-x: auto;
-      margin: 0.5rem 0;
-    }
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(20px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-fade-up { animation: fadeUp 0.6s ease-out; }
-    @keyframes spin {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    .spinner {
-      width: 40px;
-      height: 40px;
-      border: 3px solid #b0b0b0;
-      border-top: 3px solid #8a2be2;
-      border-radius: 50%;
-      animation: spin 1s linear infinite;
-      margin: 0 auto;
-    }
-    @media (max-width: 768px) {
-      body { padding: 1rem; }
-      h1 { font-size: 2rem; }
-      .search-container { padding: 1rem; }
-    }
-  </style>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#040609"><meta name="description" content="L’Essence: descubre fragancias por su nombre o código de barras.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https://images.openfoodfacts.org https://images.openbeautyfacts.org https://static.openfoodfacts.org https://static.openbeautyfacts.org data:; connect-src 'self' https://world.openbeautyfacts.org; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>L’Essence · Luxury Fragrance Catalog</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles/fonts.css">
+<link rel="stylesheet" href="styles/recovered.css"><link rel="stylesheet" href="styles/restoration.css">
+<script type="module" src="app.js"></script>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>Buscador de Perfumes EAN</h1>
-      <p class="subtitle">Búsqueda avanzada por código EAN o nombre de producto</p>
-    </header>
-
-    <div id="local-file-warning" class="warning" style="display: none;">
-      <strong>⚠️ Archivo local detectado</strong>
-      <p>Este archivo se está abriendo como <code>file://</code>. Las búsquedas a la API fallarán por restricciones CORS.</p>
-      <p>Para que funcione, sírvelo con un servidor HTTP local:</p>
-      <div class="code-block">python3 -m http.server 8080</div>
-      <p>Luego abre <code>http://localhost:8080/ean-perfume-search.html</code> en tu navegador.</p>
-    </div>
-
-    <div class="search-container">
-      <input type="text" id="search-input" class="search-input" placeholder="Ingrese EAN de 13 dígitos o nombre de perfume..." autocomplete="off" maxlength="100" aria-label="Código EAN o nombre de perfume">
-      
-      <div class="search-options">
-        <label class="search-option selected" data-mode="ean">
-          <input type="radio" name="search-mode" value="ean" checked style="margin-right: 0.5rem;"> Búsqueda por EAN
-        </label>
-        <label class="search-option" data-mode="name">
-          <input type="radio" name="search-mode" value="name" style="margin-right: 0.5rem;"> Búsqueda por nombre
-        </label>
-      </div>
-
-      <div class="api-selector"><p>Fuente: <a href="https://world.openbeautyfacts.org/" target="_blank" rel="noopener noreferrer">Open Beauty Facts</a> (datos abiertos, sin clave). Su cobertura de perfumes no es universal.</p><button id="submit-search" type="button">Buscar</button><span id="search-status" role="status" style="margin-left:.5rem"></span></div>
-    </div>
-
-    <div class="results-container" id="results-container" aria-live="polite">
-      <div class="loading" id="loading-indicator" style="display: none;">
-        <div class="spinner"></div>
-        <p style="margin-top: 1rem;">Cargando...</p>
-      </div>
-    </div>
-
-    <div class="pagination" id="pagination-controls" style="display: none;">
-      <button id="prev-page" disabled>Anterior</button>
-      <span id="page-info">Página 1</span>
-      <button id="next-page" disabled>Siguiente</button>
-    </div>
-  </div>
-
-  <script>
-
-    const BASE='https://world.openbeautyfacts.org';
-    const FIELDS='code,product_name,product_name_es,brands,categories,categories_tags,countries,quantity,product_type,ingredients_text,image_front_url,image_url,image_front_small_url,image_front_thumb_url';
-    const PAGE_SIZE=24,MAX_BYTES=2_000_000;
-    const validEAN=value=>/^\d{13}$/.test(value)&&[...value].reduce((sum,d,i)=>sum+Number(d)*(i===12||i%2===0?1:3),0)%10===0;
-    const text=(x,max=500)=>typeof x==='string'?x.slice(0,max):Array.isArray(x)?x.filter(v=>typeof v==='string').join(', ').slice(0,max):'';
-    const imageURL=value=>{try{const u=new URL(value);return u.protocol==='https:'&&['images.openfoodfacts.org','images.openbeautyfacts.org','static.openfoodfacts.org','static.openbeautyfacts.org'].includes(u.hostname)&&!u.username&&!u.password?u.href:'';}catch{return '';}};
-    function makeURL(mode,query,page){
-      if(mode==='ean'){if(!validEAN(query))throw Error('Introduce un EAN-13 válido, incluido su dígito de control.');return BASE+'/api/v3/product/'+query+'.json?fields='+encodeURIComponent(FIELDS);}
-      if(mode!=='name'||!query||query.length>100)throw Error('Introduce un nombre de hasta 100 caracteres.');
-      const u=new URL('/cgi/search.pl',BASE);u.search=new URLSearchParams({search_terms:query,search_simple:'1',action:'process',page:String(page),page_size:String(PAGE_SIZE),fields:FIELDS,json:'1'});return u.href;
-    }
-    async function readBounded(r){
-      if(Number(r.headers.get('content-length'))>MAX_BYTES)throw Error('Respuesta demasiado extensa. Reduce la consulta.');
-      const reader=r.body?.getReader();if(!reader)throw Error('El navegador no admite lectura limitada.');
-      const decoder=new TextDecoder('utf-8',{fatal:true});let raw='',size=0;
-      try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>MAX_BYTES){await reader.cancel();throw Error('Respuesta demasiado extensa. Reduce la consulta.');}raw+=decoder.decode(value,{stream:true});}return JSON.parse(raw+decoder.decode());}
-      finally{reader.releaseLock();}
-    }
-    async function lookup(mode,query,page,signal,fetcher=globalThis.fetch){
-      const response=await fetcher(makeURL(mode,query,page),{method:'GET',mode:'cors',credentials:'omit',redirect:'error',headers:{Accept:'application/json'},referrerPolicy:'no-referrer',signal});
-      if(response.status===429||response.status===503)throw Error('El catálogo limita temporalmente las consultas. Inténtalo más tarde.');
-      if(mode==='ean'&&response.status===404){const d=await readBounded(response);return {products:[],count:0,differentType:d?.result?.id==='product_found_with_a_different_product_type'};}
-      if(!response.ok)throw Error('El catálogo respondió con un error ('+response.status+').');
-      const d=await readBounded(response);
-      if(mode==='ean'){
-        if(!d||typeof d!=='object'||!Object.hasOwn(d,'product'))throw Error('Respuesta no válida del catálogo.');
-        return {products:d.product&&typeof d.product==='object'?[d.product]:[],count:d.product?1:0};
-      }
-      if(!Array.isArray(d?.products))throw Error('Respuesta no válida del catálogo.');
-      const count=Number(d.count),products=d.products.slice(0,PAGE_SIZE).filter(p=>p&&typeof p==='object');
-      return {products,count:Number.isFinite(count)&&count>=0?count:products.length};
-    }
-    if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{
-      if(location.protocol==='file:')document.querySelector('#local-file-warning').style.display='block';
-      const input=document.querySelector('#search-input'),container=document.querySelector('#results-container'),loading=document.querySelector('#loading-indicator'),pager=document.querySelector('#pagination-controls'),prev=document.querySelector('#prev-page'),next=document.querySelector('#next-page'),info=document.querySelector('#page-info'),submit=document.querySelector('#submit-search'),status=document.querySelector('#search-status');
-      let mode='ean',current=1,totalPages=1,busy=false,lastRequest=0;
-      const el=(tag,value='',className='')=>{const x=document.createElement(tag);if(value)x.textContent=value;if(className)x.className=className;return x;};
-      const fail=message=>{container.replaceChildren(el('div',message,'error'));pager.style.display='none';};
-      function card(p){
-        const name=text(p.product_name_es||p.product_name,300)||'Sin nombre',cats=text(p.categories||p.categories_tags,350),code=text(p.code,20);
-        const box=el('div','','product-card animate-fade-up'),head=el('div','','product-header'),badge=el('div','','product-badges');
-        badge.style.cssText='display:flex;gap:.5rem;flex-wrap:wrap';
-        badge.append(el('div',cats||'Sin categoría','product-category'),el('div','OpenBeautyFacts','product-source'));
-        head.append(el('div',name,'product-name'),badge);box.append(head);
-        const details=el('div','','product-details');
-        for(const [label,value] of [['Código EAN',code],['Marca',text(p.brands)],['Categorías',cats],['Países',text(p.countries)],['Cantidad',text(p.quantity)],['Tipo',text(p.product_type)],['Ingredientes/Descripción',text(p.ingredients_text,200)]]){
-          if(!value)continue;const line=el('p');line.append(el('strong',label+': '),document.createTextNode(value));details.append(line);
-        }
-        if(/^\d{8,14}$/.test(code)){const line=el('p'),a=el('a','Ver ficha oficial');a.href=BASE+'/product/'+encodeURIComponent(code);a.target='_blank';a.rel='noopener noreferrer';line.append(a);details.append(line);}
-        box.append(details);
-        const images=el('div','','product-images'),urls=[...new Set(['image_front_url','image_url','image_front_small_url','image_front_thumb_url'].map(k=>imageURL(p[k])).filter(Boolean))];
-        for(const url of urls){const img=el('img','','product-image');img.src=url;img.alt=name;img.loading='lazy';img.referrerPolicy='no-referrer';images.append(img);}
-        if(!urls.length)images.append(el('p','Sin imágenes disponibles'));
-        box.append(images);return box;
-      }
-      function reset(){status.textContent='';current=1;totalPages=1;pager.style.display='none';container.replaceChildren();}
-      document.querySelectorAll('input[name="search-mode"]').forEach(radio=>radio.addEventListener('change',()=>{
-        mode=radio.value;document.querySelectorAll('.search-option').forEach(label=>label.classList.toggle('selected',label.dataset.mode===mode));input.value='';reset();}));
-      input.addEventListener('input',reset);
-      input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();perform(1);}});
-      submit.addEventListener('click',()=>perform(1));prev.addEventListener('click',()=>perform(current-1));next.addEventListener('click',()=>perform(current+1));
-      async function perform(page){
-        const query=input.value.trim(),requestedMode=mode;
-        if(!query||busy||page<1||page>totalPages&&page!==1)return;
-        try{makeURL(mode,query,page);}catch(err){fail(err.message);return;}
-        if(Date.now()-lastRequest<6000){status.textContent='Espera unos segundos antes de realizar otra consulta.';return;}status.textContent='';
-        lastRequest=Date.now();busy=true;submit.disabled=true;prev.disabled=true;next.disabled=true;
-        container.replaceChildren(loading);loading.style.display='block';pager.style.display='none';
-        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
-        try{
-          const d=await lookup(requestedMode,query,page,controller.signal);
-          if(input.value.trim()!==query||mode!==requestedMode)return;
-          if(!d.products.length){fail(d.differentType?'Este EAN figura con otro tipo de producto y no en el catálogo de cosmética.':'No se encontraron fichas en Open Beauty Facts. Su cobertura de perfumes es parcial.');return;}
-          current=page;totalPages=Math.max(1,Math.ceil(d.count/PAGE_SIZE));
-          container.replaceChildren(...d.products.map(card));
-          if(requestedMode==='name'){info.textContent='Página '+current+' de '+totalPages+' ('+d.count+' resultados)';prev.disabled=current<=1;next.disabled=current>=totalPages;pager.style.display=totalPages>1?'flex':'none';}
-        }catch(err){
-          if(input.value.trim()===query&&mode===requestedMode)fail(controller.signal.aborted?'El catálogo ha tardado demasiado. Inténtalo más tarde.':err instanceof TypeError?'No se pudo conectar con Open Beauty Facts.':String(err.message||'Error al consultar el catálogo.'));
-        }finally{clearTimeout(timer);busy=false;submit.disabled=false;loading.style.display='none';}
-      }
-    });
-  </script>
-</body>
-</html>
+<main id="home" class="page-module___8aEwW__main">
+<div class="page-module___8aEwW__backgroundLayer" aria-hidden="true"><canvas id="atmosphere"></canvas></div><div class="page-module___8aEwW__vignette" aria-hidden="true"></div>
+<div class="page-module___8aEwW__contentWrapper">
+<header class="page-module___8aEwW__header">
+<div class="page-module___8aEwW__brandEyebrow">Luxury Fragrance Catalog</div>
+<h1 class="page-module___8aEwW__title">L’<span>Essence</span></h1>
+<p class="page-module___8aEwW__subtitle">Descubre la identidad de cada fragancia. Explora por nombre, marca o código de barras.</p>
+</header>
+<form id="search-form" class="SearchBar-module__KdGN3G__searchContainer" role="search">
+<div class="SearchBar-module__KdGN3G__inputWrapper">
+<label for="query" class="visually-hidden">Nombre o código de perfume</label>
+<input id="query" class="SearchBar-module__KdGN3G__searchInput" autocomplete="off" maxlength="100" placeholder="Nombre o marca">
+<button id="submit" class="SearchBar-module__KdGN3G__searchButton" type="submit">Buscar</button>
+</div>
+<div class="SearchBar-module__KdGN3G__options" aria-label="Tipo de búsqueda">
+<button id="by-name" class="SearchBar-module__KdGN3G__optionBtn SearchBar-module__KdGN3G__active" type="button" aria-pressed="true">Nombre</button>
+<button id="by-ean" class="SearchBar-module__KdGN3G__optionBtn" type="button" aria-pressed="false">EAN-13</button>
+<button id="camera-open" class="SearchBar-module__KdGN3G__optionBtn" type="button">▥ Escanear</button>
+</div>
+</form>
+<p id="status" role="status" aria-live="polite"></p>
+<section id="results" class="page-module___8aEwW__resultsArea" aria-label="Resultados"></section>
+<nav id="pager" hidden aria-label="Paginación"><button id="prev" type="button" class="quiet-button">Anterior</button><span id="page-info"></span><button id="next" type="button" class="quiet-button">Siguiente</button></nav>
+<footer class="source-note">Datos abiertos de <a href="https://world.openbeautyfacts.org/" target="_blank" rel="noopener noreferrer">Open Beauty Facts</a> · La cobertura del catálogo es parcial.</footer>
+</div>
+</main>
+<main id="detail" class="page-module__Lm9l_q__container" hidden>
+<button id="back" class="page-module__Lm9l_q__backBtn" type="button">← Volver al buscador</button>
+<div id="detail-body" class="page-module__Lm9l_q__content"></div>
+</main>
+<dialog id="camera-dialog" aria-label="Escanear código de barras"><div class="camera-content"><h2>Escáner EAN-13</h2><p>Enfoca el código de barras. La cámara solo se usa en tu dispositivo.</p><div class="camera-preview"><video id="camera-video" playsinline muted></video><span aria-hidden="true"></span></div><p id="camera-status" role="status">Activando cámara…</p><button id="camera-close" class="quiet-button" type="button">Cerrar</button></div></dialog>
+</body></html>
