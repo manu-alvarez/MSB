@@ -5,16 +5,32 @@
     <link rel="alternate icon" href="./favicon.ico" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; connect-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; form-action 'none'; base-uri 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>IAProd OS — MSBross</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
   
-  <script type="module" crossorigin src="./assets/index-A7iUVIuD.js"></script>
+  <!-- Legacy React bundle retained at assets/index-A7iUVIuD.js for source recovery; deliberately not executed until a safe backend is verified. -->
   <link rel="stylesheet" crossorigin href="./assets/index-a9bh-qkd.css">
+  <style>
+    .iaprod-preview-orb{width:min(65vw,400px);aspect-ratio:1;border:1px solid #3b82f66b;border-radius:50%;background:radial-gradient(circle at 42% 38%,#57a6ff55 0%,#254bb377 24%,#4c1d9580 42%,#060814 70%);box-shadow:0 0 90px #3b82f64d,inset 0 0 54px #8b5cf65e;animation:preview-breath 7s ease-in-out infinite;}
+    @keyframes preview-breath{50%{transform:scale(1.05);box-shadow:0 0 125px #3b82f66b,inset 0 0 72px #8b5cf67e}}
+    .iaprod-preview-note{max-width:42rem;margin:auto;text-align:center;padding:1.75rem;color:#cbd5e1;position:relative;background:#090e1dd9;border:1px solid #334155;border-radius:18px;box-shadow:0 18px 70px #0006;line-height:1.55}.iaprod-preview-note h1{font-size:clamp(1.6rem,6vw,2.4rem);color:#e2e8f0;margin:.4rem 0}.iaprod-preview-note p{margin:.65rem 0}.iaprod-preview-note strong{color:#93c5fd}.iaprod-preview-back{color:#93c5fd;text-decoration:underline;text-underline-offset:.25em}.iaprod-preview-input{width:100%;padding:.85rem;color:#94a3b8;text-align:center}.iaprod-preview-tag{font-size:.77rem;letter-spacing:.14em;color:#94a3b8;text-transform:uppercase}.iaprod-preview-content{display:flex;align-items:center;justify-content:center;min-height:100%}.iaprod-preview-dock .sleek-input-dock{pointer-events:none;opacity:.72}.iaprod-preview-dock .dock-footer-text{text-align:center}.iaprod-preview-back:focus-visible{outline:2px solid #93c5fd;outline-offset:5px}@media(prefers-reduced-motion:reduce){.iaprod-preview-orb{animation:none}}
+  </style>
 </head>
 <body>
-  <div id="root"></div>
+  <div id="root">
+    <div class="app-container">
+      <div class="noise-overlay" aria-hidden="true"></div>
+      <div class="spatial-orb-layer" aria-hidden="true"><div class="iaprod-preview-orb"></div></div>
+      <div class="spatial-ui-layer">
+        <header class="sleek-header"><div class="header-content"><div class="brand-group"><div class="brand-icon" aria-hidden="true">◈</div><div class="brand-title">IAProd OS</div><span class="version-tag">VISTA PREVIA</span></div><div class="status-indicator offline"><div class="status-dot"></div><span>Backend no disponible</span></div></div></header>
+        <main class="sleek-chat-area"><div class="chat-container-inner iaprod-preview-content"><section class="iaprod-preview-note" aria-labelledby="preview-title"><p class="iaprod-preview-tag">Proyecto independiente · entorno de IA</p><h1 id="preview-title">IAProd OS</h1><p>La interfaz está conservada, pero el servicio de inteligencia artificial no está conectado.</p><p><strong>No se generan respuestas simuladas ni se accede a claves compartidas.</strong> Chat, voz y visión permanecen desactivados hasta verificar un backend seguro.</p><p><a class="iaprod-preview-back" href="https://msbross.me/iaprod-os/">Volver a la ficha del proyecto</a></p></section></div></main>
+        <footer class="sleek-dock-container iaprod-preview-dock"><div class="portal-card"><div class="portal-card-inner sleek-input-dock"><div class="iaprod-preview-input" aria-disabled="true">Entrada de texto, micrófono y cámara · indisponibles</div></div></div><div class="dock-footer-text">Modo de revisión · sin inferencia · sin credenciales</div></footer>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
