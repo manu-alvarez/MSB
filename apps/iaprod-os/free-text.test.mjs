@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { askFree } from './free-text.mjs';
+const request={key:'sk-or-v1-abcdefghijklmnopqrstuvwxy',prompt:'Prueba ficticia',consent:true};
+test('explicit consent and own key required',async()=>{let called=0;const mock=()=>{called++;throw Error()};await assert.rejects(askFree({...request,consent:false},mock));await assert.rejects(askFree({...request,key:'bad'},mock));assert.equal(called,0)});
+test('only zero-priced OpenRouter Free; response text and actual model',async()=>{let count=0;const r=await askFree(request,async(url,o)=>{count++;assert.equal(url,'https://openrouter.ai/api/v1/chat/completions');const b=JSON.parse(o.body);assert.equal(b.model,'openrouter/free');assert.deepEqual(b.provider.max_price,{prompt:0,completion:0,request:0,image:0});assert.equal(o.redirect,'error');return {ok:true,json:async()=>({model:'model:free',usage:{cost:0},choices:[{message:{content:'Respuesta de prueba'}}]})}});assert.equal(count,1);assert.equal(r.text,'Respuesta de prueba')});
+test('reject quota, paid or invalid; never retry',async()=>{for(const r of [{ok:false,status:429},{ok:true,json:async()=>({model:'paid',usage:{cost:0},choices:[{message:{content:'x'}}]})},{ok:true,json:async()=>({model:'model:free',usage:{cost:0.1},choices:[{message:{content:'x'}}]})}]){let count=0;await assert.rejects(askFree(request,async()=>{count++;return r}));assert.equal(count,1)}});
