@@ -1144,7 +1144,7 @@
             border-color: white;
             box-shadow: 0 0 0 2px var(--accent-primary);
         }
-    </style>
+    .public-assist-box{margin:12px 0;padding:12px;border:1px solid rgba(0,255,204,.3);border-radius:12px}.public-assist-button{font:inherit;background:#153b39;color:#b9ffef;border:1px solid #35a998;border-radius:8px;padding:9px 12px;cursor:pointer;margin:4px 0}.public-assist-button:disabled{opacity:.45}.public-assist-note{font-size:.85rem}.public-assist-output{white-space:pre-wrap;overflow-wrap:anywhere;max-height:24rem;overflow:auto}.public-assist-box [hidden]{display:none!important}.public-assist-consent{display:flex;gap:8px;align-items:flex-start}</style>
 </head>
 <body>
     <!-- Header -->
@@ -1516,7 +1516,7 @@ Debes siempre..." oninput="updatePreview(); updateCharCount()"></textarea>
               <label for="agent-test-input">Mensaje de prueba (no datos personales)</label><textarea id="agent-test-input" class="form-input" rows="4" maxlength="4000" placeholder="¿Cómo abordarías una tarea de ejemplo?"></textarea>
               <button type="button" class="btn btn-secondary" onclick="checkAgentLocal()">Validar configuración local</button>
               <button type="button" class="btn btn-primary" id="agent-test-run" onclick="runAgentTest()">Enviar prueba IA</button>
-              <pre id="agent-test-output" class="prompt-preview" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></div>
+              <div id="builder-public" class="public-assist-box"></div><pre id="agent-test-output" class="prompt-preview" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></div>
             </section>
             <!-- LLM Connection -->
             <div class="llm-section">
@@ -2831,7 +2831,9 @@ MEJORAS:
             btn.innerHTML = '<span>✓</span> Validar Prompt';
         }
 
+        let publicMounted=false;
         function testAgent() {
+            if(!publicMounted){publicMounted=true;import('./public-assist.mjs').then(({mountPublicAssist})=>mountPublicAssist(document.getElementById('builder-public'),{app:'agent-builder-pro',label:'Probar con IA pública',getText:()=>{if(!checkAgentLocal())throw Error('Completa la configuración básica.');const input=document.getElementById('agent-test-input').value.trim();if(!input)throw Error('Introduce un mensaje de prueba.');return 'Simulación textual del agente descrito abajo. No tienes acceso a herramientas, memoria externa ni RAG; no inventes ejecuciones. Responde a la prueba.\n\nConfiguración:\n'+document.getElementById('promptPreview').textContent+'\n\nConsulta de prueba: '+input;}})).catch(()=>{document.getElementById('builder-public').textContent='IA pública no disponible; conserva BYOK.';});}
             const panel=document.getElementById('agent-test-panel');panel.hidden=false;
             checkAgentLocal();panel.scrollIntoView({block:'nearest',behavior:'smooth'});
             document.getElementById('agent-test-input').focus();

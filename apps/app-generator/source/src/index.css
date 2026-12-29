@@ -189,3 +189,5 @@
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-muted-foreground);
 }
+
+.appgen-public-card{padding:10px;border:1px solid rgba(217,70,239,.3);border-radius:11px;background:rgba(35,12,51,.7)}.appgen-public-card summary{cursor:pointer;color:#f5c2ff;font-weight:650}.appgen-public-card .public-assist-button{font:inherit;background:#50136a;color:#fff;border:1px solid #a34dbf;border-radius:8px;padding:8px 11px;margin:6px 0;cursor:pointer}.appgen-public-card .public-assist-button:disabled{opacity:.5}.appgen-public-card .public-assist-output{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto}.appgen-public-card .public-assist-consent{display:flex;gap:8px;align-items:flex-start}.appgen-public-card [hidden]{display:none!important}.appgen-public-card p{color:#d2c0e0;margin:6px 0}

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Send, Code2, Sparkles, Loader2 } from 'lucide-react';
 import { useChatStore } from '../../store/chatStore';
 import { useGeminiApi } from '../../hooks/useGeminiApi';
+import { mountPublicAssist } from '../../hooks/public-assist.mjs';
 import { personalSession } from '../../hooks/personalAppApi';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
@@ -15,6 +16,9 @@ function cn(...inputs: (string | undefined | null | false)[]) {
 export const ChatPanel: React.FC = () => {
   const [input, setInput] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const publicRoot = useRef<HTMLDivElement>(null);
+  const inputRef = useRef('');
+  inputRef.current = input;
   
   const { messages, mode, setMode } = useChatStore();
   const [personalAvailable, setPersonalAvailable] = useState(() => Boolean(personalSession()));
@@ -26,6 +30,10 @@ export const ChatPanel: React.FC = () => {
     return () => { window.removeEventListener('storage', refresh); window.removeEventListener('focus', refresh); };
   }, []);
   const { mutate: generateApp, isPending } = useGeminiApi();
+  useEffect(()=>{
+    if(mode!=='public'||!publicRoot.current)return;
+    return mountPublicAssist(publicRoot.current,{app:'app-generator',label:'Preparar un brief con IA pública',getText:()=>{const idea=inputRef.current.trim();if(!idea)throw Error('Describe tu idea en la entrada inferior.');return 'Ayuda a definir una app web pequeña. A partir de esta idea, devuelve un brief conciso con objetivo, interfaz, interacciones y validaciones. No generes HTML, no simules despliegue. Idea: '+idea;}});
+  },[mode]);
 
   const handleSend = () => {
     if (!input.trim() || isPending || !personalConsent || (mode === 'personal' && !personalAvailable)) return;
@@ -68,6 +76,7 @@ export const ChatPanel: React.FC = () => {
               </select>
             </label>
             <label className="flex items-start gap-2"><input type="checkbox" checked={personalConsent} disabled={isPending || (mode === 'personal' && !personalAvailable)} onChange={(e) => setPersonalConsent(e.target.checked)} /> {mode === 'personal' ? 'Autorizo enviar mis indicaciones e historial de esta conversación personal a dl.new. No se enviará al proveedor público.' : 'Autorizo enviar las indicaciones y el historial de esta conversación pública a OpenRouter y sus proveedores gratuitos. Configura primero tu clave en Ajustes; no incluyas datos privados.'}</label>
+            {mode === 'public' && <details className="appgen-public-card"><summary>IA pública Free · preparar la idea</summary><p>Sin clave: obtén un brief breve. Para generar HTML completo usa OpenRouter Free con tu clave, o la plantilla local del Sandbox.</p><div ref={publicRoot}/></details>}
             {mode === 'personal' && <a className="underline" href="/MSB/apps/personal-ai/" target="_blank" rel="noopener noreferrer">Gestionar acceso personal</a>}
           </div>
         )}
@@ -115,7 +124,7 @@ export const ChatPanel: React.FC = () => {
           {isPending && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-2 px-4 py-3 bg-white/5 rounded-xl w-fit border border-white/5">
               <Loader2 size={16} className="animate-spin text-fuchsia-400" />
-              <span className="text-xs text-slate-400 font-medium">Sintetizando código cuántico...</span>
+              <span className="text-xs text-slate-400 font-medium">Generando código HTML...</span>
             </motion.div>
           )}
           <div ref={messagesEndRef} />
