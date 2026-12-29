@@ -493,7 +493,7 @@
       transform: translateY(0);
       opacity: 1;
     }
-  </style>
+  .graph-review-card{padding:10px;border:1px solid rgba(0,240,255,.28);border-radius:8px;background:rgba(12,21,39,.94);font-size:.76rem;overflow-wrap:anywhere}.graph-review-card summary{cursor:pointer;color:var(--neon-cyan);font-weight:700}.graph-review-card p{color:var(--text-muted);line-height:1.45;margin:8px 0}.graph-review-summary{padding:8px;border:1px solid rgba(168,85,247,.35);border-radius:6px;color:#d9eaff;white-space:pre-wrap}.graph-review-card .public-assist-button{font:inherit;background:#183345;color:#c5f8ff;border:1px solid #289bb0;border-radius:6px;padding:8px 10px;cursor:pointer;margin:4px 0}.graph-review-card .public-assist-button:disabled{opacity:.5}.graph-review-card .public-assist-consent{display:flex;align-items:flex-start;gap:6px}.graph-review-card pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto;color:#d8eaff}.graph-review-card [hidden]{display:none!important}.graph-review-card .public-assist-note{color:var(--text-muted)} </style>
 </head>
 <body>
 
@@ -528,7 +528,7 @@
     <div class="header-actions">
       <div class="badge-status">
         <span class="pulse-dot"></span>
-        <span id="ast-status">AST PARSER ACTIVE</span>
+        <span id="ast-status">GRAFO ILUSTRATIVO</span>
       </div>
       <button class="hud-btn" onclick="exportFullProject()" title="Export Architecture Spec">
         <span>💾 EXPORT SPEC</span>
@@ -579,8 +579,8 @@
           <span class="stat-val" id="statEdges">48</span>
         </div>
         <div class="stat-item">
-          <span class="stat-label">Profundidad AST</span>
-          <span class="stat-val">12 Niveles</span>
+          <span class="stat-label">Análisis</span>
+          <span class="stat-val" id="stat-analysis">Ejemplo</span>
         </div>
         <div class="stat-item">
           <span class="stat-label">Motor</span>
@@ -630,6 +630,7 @@
           <!-- Loaded via JS -->
         </div>
 
+        <details class="graph-review-card"><summary>◈ Revisión IA de arquitectura</summary><p>Solo se envían identificadores anónimos, conexiones numéricas y contadores. Ningún código, nombre de archivo, ruta, descripción ni importación. Los ejemplos son ficticios; el grafo local detecta imports por patrones, no AST completo.</p><div id="graph-local-summary" class="graph-review-summary"></div><details><summary>Correspondencia local de IDs</summary><ul id="graph-aliases"></ul></details><div id="graph-public"></div><p id="graph-review-status" role="status"></p><pre id="graph-review-output" hidden></pre><button type="button" class="hud-btn" id="graph-review-download" disabled>Descargar informe JSON</button></details>
         <!-- Actions -->
         <button class="action-btn" id="btnCopyCode" onclick="copyActiveContent()">
           <span>📋 Copiar Artefacto</span>
@@ -1002,6 +1003,9 @@
       if(!REPOSITORIES[key])return;
       currentRepoKey = key;
       activeNodeIndex = 0;
+      document.getElementById('ast-status').textContent=key==='local'?'IMPORTS LOCALES':'GRAFO ILUSTRATIVO';
+      document.getElementById('stat-analysis').textContent=key==='local'?'Patrones':'Ejemplo';
+      refreshArchitectureReview();
       playBeep(900, 0.1);
       buildSceneGraph();
       renderSidebarNodes();
@@ -1157,11 +1161,34 @@
       showToast("Especificación de arquitectura descargada");
     }
 
+    let reviewModule=null,architectureReview=null,reviewRequest=null;
+    function refreshArchitectureReview(){
+      architectureReview=null;reviewRequest=null;document.getElementById('graph-review-download').disabled=true;document.getElementById('graph-review-output').hidden=true;document.getElementById('graph-review-status').textContent='';
+      if(!reviewModule)return;
+      const repo=REPOSITORIES[currentRepoKey],snapshot=reviewModule.graphSnapshot(repo,edgesFor(repo),currentRepoKey);
+      const aliases=document.getElementById('graph-aliases');aliases.replaceChildren();snapshot.nodes.forEach((n,i)=>{const li=document.createElement('li');li.textContent=n.id+' · '+String(repo.nodes[i]?.name??'Nodo local');aliases.append(li);});
+      document.getElementById('graph-local-summary').textContent=snapshot.nodeCount+' nodos · '+snapshot.edgeCount+' conexiones · '+(snapshot.cycleDetected?'ciclo detectado':'sin ciclo detectado')+' · '+(snapshot.source==='illustrative-example'?'ejemplo ilustrativo':'imports locales aproximados')+'.';
+    }
+    function initArchitectureReview(){
+      Promise.all([import('./graph-review.mjs'),import('./public-assist.mjs')]).then(([module,{mountPublicAssist}])=>{
+        reviewModule=module;refreshArchitectureReview();
+        mountPublicAssist(document.getElementById('graph-public'),{app:'intercompiler-3d',label:'Revisar topología anónima',getText:()=>{
+          const repo=REPOSITORIES[currentRepoKey];const snapshot=module.graphSnapshot(repo,edgesFor(repo),currentRepoKey);
+          reviewRequest={key:currentRepoKey,repo,snapshot};architectureReview=null;document.getElementById('graph-review-download').disabled=true;
+          return module.graphPrompt(snapshot);
+        },onResult:r=>{const out=document.getElementById('graph-review-output'),status=document.getElementById('graph-review-status');
+          if(!reviewRequest||reviewRequest.key!==currentRepoKey||reviewRequest.repo!==REPOSITORIES[currentRepoKey]){status.textContent='El grafo cambió. Genera una nueva revisión.';return;}
+          try{const review=module.parseGraphReview(r.text,reviewRequest.snapshot);architectureReview={model:r.model,snapshot:reviewRequest.snapshot,review};out.textContent=JSON.stringify(review,null,2);out.hidden=false;status.textContent='Informe validado contra IDs reales del grafo. Sugerencias, no ejecución ni diagnóstico de código.';document.getElementById('graph-review-download').disabled=false;}catch{status.textContent='La salida no cumple el contrato del grafo; no se generó informe válido.';}
+        }});
+      }).catch(()=>{document.getElementById('graph-review-status').textContent='IA pública no disponible; conserva el análisis local.';});
+      document.getElementById('graph-review-download').onclick=()=>{if(!architectureReview)return;const url=URL.createObjectURL(new Blob([JSON.stringify(architectureReview,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='intercompiler-revision-anonima.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);};
+    }
     // INITIALIZE
     window.addEventListener('DOMContentLoaded', () => {
       renderSidebarNodes();
       updateInspector();
       init3D();
+      initArchitectureReview();
 
       window.addEventListener('resize', () => {
         if(fallback2D){draw2D();return;}
