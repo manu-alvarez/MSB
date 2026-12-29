@@ -12,6 +12,8 @@ import {
 import { useSettings } from '@/stores/settings';
 import { useUi } from '@/stores/ui';
 import { mountPublicAssist } from '@/lib/public-assist.mjs';
+import { providerChat, canUseProvider, type AiProviderConfig } from '@/lib/session-provider';
+import { SessionProvider } from './SessionProvider';
 import { upsertGeneration } from '@/db/db';
 import { Btn, ComplexityDots, CopyBtn, CodeBlock, Empty, Field, Markdown, Seg, Spinner, Switch, Tabs, cn } from './common/ui';
 import { Icon } from './common/Icon';
@@ -115,6 +117,8 @@ export function Studio(): JSX.Element {
   const [phase, setPhase] = useState<Phase>('idle');
   const [artifact, setArtifact] = useState<Artifact | null>(null);
   const [maestroText, setMaestroText] = useState('');
+  const [sessionProvider,setSessionProvider]=useState<AiProviderConfig|null>(null);
+  const [maestroBusy,setMaestroBusy]=useState(false);
   const [tab, setTab] = useState('prompt');
   const [rawMode, setRawMode] = useState(false);
   const [varValues, setVarValues] = useState<Record<string, string>>({});
@@ -194,12 +198,18 @@ export function Studio(): JSX.Element {
 
   useEffect(()=>{
     const host=assistHost.current;
-    if(!host)return;
+    if(!host||sessionProvider)return;
     return mountPublicAssist(host,{app:'promptforge-studio',title:'Maestro (IA gratuita)',getText:()=>assistInput.current,onResult:data=>{
       if(assistInput.current.trim().length>=3)setArtifact(compilePrompt({directive:assistInput.current,options:useSettings.getState().options}));
       setMaestroText(data.text);setTab('maestro');setPhase('ready');
     }});
-  },[]);
+  },[Boolean(sessionProvider)]);
+
+  async function doMaestro():Promise<void>{
+    if(!sessionProvider||!canUseProvider(sessionProvider)||directive.trim().length<3)return;
+    const request=directive;const options=opts;const provider=sessionProvider;setMaestroBusy(true);setPhase('streaming');
+    try{const a=compilePrompt({directive:request,options});const answer=await providerChat(provider,'Eres un experto en ingeniería de prompts. Mejora el prompt compilado respetando la tarea, sus restricciones y la seguridad. Devuelve únicamente el prompt final en Markdown.',`Directiva: ${request}\n\nPrompt compilado:\n${a.promptMarkdown}`);setArtifact(a);setMaestroText(answer);setTab('maestro');setPhase('ready');await upsertGeneration({directive:request,artifact:a,mode:'maestro',maestroText:answer});toast('Consulta completada con el proveedor elegido.', 'ok');}catch(e){setPhase('error');toast(e instanceof Error?e.message:'IA no disponible','err');}finally{setMaestroBusy(false);}
+  }
 
   function setOpt<K extends keyof GenOptions>(key: K, value: GenOptions[K]): void {
     settings.setOptions({ [key]: value } as Partial<GenOptions>);
@@ -388,7 +398,8 @@ export function Studio(): JSX.Element {
                 </span>
               </div>
             </div>
-            <div ref={assistHost} className="mt-4"/>
+            <SessionProvider config={sessionProvider} onChange={setSessionProvider}/>
+            {!sessionProvider?<div ref={assistHost} className="mt-4"/>:<Btn onClick={()=>void doMaestro()} disabled={maestroBusy||!canUseProvider(sessionProvider)||directive.trim().length<3}>{maestroBusy?'Consultando…':'Ejecutar Maestro con proveedor seleccionado'}</Btn>}
           </div>
         </section>
 
@@ -557,7 +568,7 @@ export function Studio(): JSX.Element {
                       <div className="flex flex-col h-full animate-in fade-in zoom-in-95 duration-500">
                         {phase === 'streaming' && (
                           <div className="flex items-center gap-4 p-5 mb-6 bg-secondary/10 border border-secondary/40 rounded-xl text-secondary font-mono text-sm shadow-[0_0_20px_rgba(255,0,255,0.2)] uppercase tracking-wider font-bold">
-                            <Spinner /> Enlace neural establecido con {settings.provider} {settings.model ? `[${settings.model}]` : ''}…
+                            <Spinner /> Consultando {sessionProvider?.personalSession?'DeepSeek personal':sessionProvider?.provider||'IA pública'}…
                           </div>
                         )}
                         {maestroText ? (

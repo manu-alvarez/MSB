@@ -52,7 +52,7 @@ export function SettingsView(): JSX.Element {
         </div>
       </div>
 
-      <div className="glass-panel p-6 shadow-xl"><h3 className="text-xl font-bold text-white mb-2">IA pública gratuita</h3><p className="text-sm text-foreground/70">El compilador local funciona sin conexión. En Studio, Maestro (IA gratuita) comprueba disponibilidad real y solicita consentimiento y verificación humana antes de enviar exclusivamente el texto visible. No se guardan nuevas claves ni se reintentan peticiones antiguas. Los resultados son recomendaciones, no garantizan la seguridad del prompt.</p></div>
+      <div className="glass-panel p-6 shadow-xl"><h3 className="text-xl font-bold text-white mb-2">IA pública gratuita</h3><p className="text-sm text-foreground/70">El compilador local funciona sin conexión. En Studio, Maestro (IA gratuita) comprueba disponibilidad real y solicita consentimiento y verificación humana antes de enviar exclusivamente el texto visible. En Studio también puedes usar Ollama local, OpenRouter Free con clave de sesión opcional o DeepSeek personal si está vinculado. No se guardan claves ni se reintentan peticiones antiguas. Los resultados son recomendaciones, no garantizan la seguridad del prompt.</p></div>
       <div className="glass-panel p-6 shadow-xl flex flex-col gap-4">
         <div>
           <h3 className="text-xl font-bold text-white mb-2 flex items-center gap-2">
