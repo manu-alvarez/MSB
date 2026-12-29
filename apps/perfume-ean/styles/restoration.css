@@ -38,3 +38,4 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--clr-accent-gold);ou
 .detail-grid>*{min-width:0}
 @media(max-width:1023px){.page-module__Lm9l_q__content{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.page-module__Lm9l_q__bottleDisplay{max-width:280px;aspect-ratio:3/3.5}.page-module__Lm9l_q__bottlePlaceholder{height:min(240px,55vw)}}
+.profile-family{color:var(--clr-accent-gold);font-weight:600;letter-spacing:.03em}.profile-notes{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:.8rem 0}.profile-notes li{padding:.5rem .85rem;color:var(--clr-text-primary);border-radius:999px;border:1px solid #d9a51466;background:#d9a51410}.page-module__Lm9l_q__noteCard .quiet-button{display:inline-block;max-width:100%;overflow-wrap:anywhere;white-space:normal;margin-top:.7rem}

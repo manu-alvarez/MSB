@@ -1,0 +1,5 @@
+export const stages=['Recepción','Verificación','Ubicación','Preparación','Expedición'];
+export const sample=[{id:'LT-001',title:'Entrada de mercancía de ejemplo',stage:0,priority:'Normal'},{id:'LT-002',title:'Validar unidades de muestra',stage:1,priority:'Alta'},{id:'LT-003',title:'Ubicar lote de práctica',stage:2,priority:'Normal'},{id:'LT-004',title:'Preparar pedido ficticio',stage:3,priority:'Normal'}];
+export function move(tasks,id,direction){return tasks.map(t=>t.id===id?{...t,stage:Math.max(0,Math.min(stages.length-1,t.stage+direction))}:t)}
+export function validate(data){return Array.isArray(data)&&data.length<=250&&new Set(data.map(t=>t?.id)).size===data.length&&data.every(t=>t&&typeof t.id==='string'&&typeof t.title==='string'&&t.title.trim().length>0&&t.title.length<=100&&Number.isInteger(t.stage)&&t.stage>=0&&t.stage<stages.length&&['Normal','Alta'].includes(t.priority));}
+export function add(tasks,title,priority,id){if(tasks.length>=250)throw Error('El tablero local está lleno.');const task={id,title:title.trim(),stage:0,priority};if(!validate([...tasks,task]))throw Error('Revisa el título de la tarea.');return [...tasks,task];}
