@@ -518,10 +518,10 @@
     <div class="repo-selector">
       <span>REPOSITORY:</span>
       <select class="repo-select" id="repoSelect" onchange="changeRepository(this.value)">
-        <option value="msb">manu-alvarez/MSB (Live Project)</option>
-        <option value="react">facebook/react (Fiber & Hooks)</option>
-        <option value="langchain">langchain-ai/langchain (RAG Agents)</option>
-        <option value="custom">+ Load Custom Graph...</option>
+        <option value="msb">MSB · ejemplo ilustrativo</option>
+        <option value="react">React · ejemplo ilustrativo</option>
+        <option value="langchain">LangChain · ejemplo ilustrativo</option>
+        <option value="custom">+ Analizar archivos locales…</option><option value="local" hidden>Archivos locales</option>
       </select>
     </div>
 
@@ -555,7 +555,7 @@
 
     <!-- CENTER 3D GRAPH VIEWPORT -->
     <main class="viewport-container" id="viewport">
-      <canvas id="graph-canvas"></canvas>
+      <input id="localSources" type="file" accept=".ts,.tsx,.js,.jsx,.mjs,.cjs" multiple hidden><canvas id="graph-canvas"></canvas>
 
       <div class="graph-hud">
         <button class="hud-btn active" id="btn-spin" onclick="toggleSpin()">
@@ -727,6 +727,11 @@
     let scene, camera, renderer;
     let nodeMeshes = [];
     let lineSegments;
+    let fallback2D = false, positions2D = [];
+    function edgesFor(repo) {
+      if (repo.edges) return repo.edges;
+      return repo.nodes.flatMap((_,i)=>i ? [[i-1,i]] : []);
+    }
     let canvasEl = document.getElementById('graph-canvas');
 
     function init3D() {
@@ -763,6 +768,8 @@
     }
 
     function buildSceneGraph() {
+      if (fallback2D) { draw2D(); return; }
+      if (!scene) return;
       // Clear existing
       nodeMeshes.forEach(m => scene.remove(m));
       nodeMeshes = [];
@@ -788,14 +795,15 @@
 
       const linePoints = [];
 
+      const position = i => {
+        const radius=65;
+        if(!is3DMode){const a=Math.PI*2*i/count;return [radius*Math.cos(a),radius*Math.sin(a),0];}
+        const phi=Math.acos(-1+(2*i)/count);
+        const theta=Math.sqrt(count*Math.PI)*phi;
+        return [radius*Math.cos(theta)*Math.sin(phi),radius*Math.sin(theta)*Math.sin(phi),radius*Math.cos(phi)];
+      };
       nodes.forEach((node, i) => {
-        const phi = Math.acos(-1 + (2 * i) / count);
-        const theta = Math.sqrt(count * Math.PI) * phi;
-        const radius = 65;
-
-        const x = radius * Math.cos(theta) * Math.sin(phi);
-        const y = radius * Math.sin(theta) * Math.sin(phi);
-        const z = radius * Math.cos(phi);
+        const [x,y,z]=position(i);
 
         // Sphere mesh
         const geom = new THREE.SphereGeometry(i === activeNodeIndex ? 5.5 : 3.8, 16, 16);
@@ -816,16 +824,9 @@
 
         // Connect with nearby
         for (let j = i + 1; j < count; j++) {
-          if (Math.random() > 0.45) {
+          if (edgesFor(REPOSITORIES[currentRepoKey]).some(([a,b])=>(a===i&&b===j)||(a===j&&b===i))) {
             linePoints.push(new THREE.Vector3(x, y, z));
-            const p2 = nodes[j];
-            const phi2 = Math.acos(-1 + (2 * j) / count);
-            const theta2 = Math.sqrt(count * Math.PI) * phi2;
-            linePoints.push(new THREE.Vector3(
-              radius * Math.cos(theta2) * Math.sin(phi2),
-              radius * Math.sin(theta2) * Math.sin(phi2),
-              radius * Math.cos(phi2)
-            ));
+            linePoints.push(new THREE.Vector3(...position(j)));
           }
         }
       });
@@ -856,6 +857,7 @@
     }
 
     function toggleSpin() {
+      if(fallback2D){showToast("Modo 2D: selecciona los nodos directamente.");return;}
       isSpinning = !isSpinning;
       const btn = document.getElementById('btn-spin');
       btn.innerHTML = isSpinning ? '<span>🔄 Orbit: ON</span>' : '<span>⏸️ Orbit: OFF</span>';
@@ -875,6 +877,7 @@
     }
 
     function toggleGraphMode() {
+      if(fallback2D){showToast("Modo 2D activo; WebGL no está disponible.");return;}
       is3DMode = !is3DMode;
       playBeep(650);
       showToast(is3DMode ? "Modo 3D Esférico Activado" : "Modo 3D Plano Activado");
@@ -883,20 +886,35 @@
 
     // 2D CANVAS FALLBACK (If WebGL fails)
     function init2DFallback() {
-      const ctx = canvasEl.getContext('2d');
-      function draw2D() {
-        ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
-        ctx.fillStyle = '#00f0ff';
-        ctx.fillText("Intercompiler 2D Graph Engine Active", 20, 30);
-        requestAnimationFrame(draw2D);
-      }
+      fallback2D = true;
+      if(renderer){renderer.dispose();renderer=null;}
+      const old = canvasEl;
+      canvasEl = old.cloneNode(false);
+      old.replaceWith(canvasEl);
       draw2D();
+    }
+    function draw2D() {
+      if (!fallback2D) return;
+      const ctx = canvasEl.getContext('2d');
+      if(!ctx)return;
+      const w = canvasEl.clientWidth || 640, h = canvasEl.clientHeight || 420;
+      canvasEl.width=w; canvasEl.height=h;
+      const repo = REPOSITORIES[currentRepoKey];
+      const radius = Math.max(50, Math.min(w,h)*.35);
+      positions2D = repo.nodes.map((_,i)=>{const a=2*Math.PI*i/repo.nodes.length-Math.PI/2;return [w/2+Math.cos(a)*radius,h/2+Math.sin(a)*radius];});
+      ctx.font='12px system-ui'; ctx.textAlign='center';
+      ctx.fillStyle='#b9cdf5'; ctx.fillText(repo === REPOSITORIES.local ? 'Importaciones detectadas · análisis local' : 'Grafo ilustrativo · conexiones de ejemplo',w/2,20);
+      ctx.strokeStyle='#405d83';ctx.lineWidth=1.5;
+      for(const [a,b] of edgesFor(repo)){ctx.beginPath();ctx.moveTo(...positions2D[a]);ctx.lineTo(...positions2D[b]);ctx.stroke();}
+      positions2D.forEach(([x,y],i)=>{ctx.beginPath();ctx.arc(x,y,i===activeNodeIndex?11:7,0,Math.PI*2);ctx.fillStyle=i===activeNodeIndex?'#00f0ff':'#a855f7';ctx.fill();ctx.fillStyle='#e2e8f0';ctx.fillText(repo.nodes[i].name.slice(0,22),x,y+24);});
     }
 
     // RAYCASTING FOR INTERACTION
     window.addEventListener('click', (e) => {
       const rect = canvasEl.getBoundingClientRect();
       if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+        if(fallback2D){const x=e.clientX-rect.left,y=e.clientY-rect.top;const idx=positions2D.findIndex(([a,b])=>Math.hypot(a-x,b-y)<24);if(idx>=0)selectNode(idx);return;}
+        if(!renderer||!camera)return;
         const mouse = new THREE.Vector2(
           ((e.clientX - rect.left) / rect.width) * 2 - 1,
           -((e.clientY - rect.top) / rect.height) * 2 + 1
@@ -942,15 +960,16 @@
         item.onclick = () => selectNode(idx);
         item.innerHTML = `
           <span class="node-color-tag" style="background:${colors[n.cat] || '#8b5cf6'}"></span>
-          <span>${n.name}</span>
+          <span></span>
           <span class="node-meta">${n.loc}L</span>
         `;
+        item.children[1].textContent=n.name;
         list.appendChild(item);
       });
 
       document.getElementById('node-count-badge').innerText = `${nodes.length} NODOS`;
       document.getElementById('statNodes').innerText = nodes.length;
-      document.getElementById('statEdges').innerText = nodes.length * 3;
+      document.getElementById('statEdges').innerText = edgesFor(REPOSITORIES[currentRepoKey]).length;
     }
 
     function selectNode(idx) {
@@ -967,6 +986,7 @@
 
       renderSidebarNodes(document.getElementById('nodeSearch').value);
       updateInspector();
+      draw2D();
     }
 
     function filterNodes(val) {
@@ -975,12 +995,11 @@
 
     function changeRepository(key) {
       if (key === 'custom') {
-        const repo = prompt("Introduce el nombre de repositorio GitHub (e.g. facebook/jest):", "manu-alvarez/MSB");
-        if (repo) {
-          showToast(`Analizando repositorio GitHub: ${repo}...`);
-          return;
-        }
+        document.getElementById('repoSelect').value=currentRepoKey;
+        document.getElementById('localSources').click();
+        return;
       }
+      if(!REPOSITORIES[key])return;
       currentRepoKey = key;
       activeNodeIndex = 0;
       playBeep(900, 0.1);
@@ -989,6 +1008,21 @@
       updateInspector();
       showToast(`Repositorio cargado: ${REPOSITORIES[key].name}`);
     }
+
+    document.getElementById('localSources').addEventListener('change',async e=>{
+      const files=Array.from(e.target.files||[]).filter(f=>/\.(?:tsx?|jsx?|mjs|cjs)$/i.test(f.name));
+      if(!files.length)return;
+      if(files.length>60||files.some(f=>f.size>300000)){showToast('Selecciona hasta 60 archivos de código, máximo 300 KB por archivo.');e.target.value='';return;}
+      try{
+        const nodes=await Promise.all(files.map(async(f,i)=>{const code=await f.text();const imports=[...code.matchAll(/(?:import|export)\s+(?:[^'";]*?\s+from\s+)?['"]([^'"]+)['"]|(?:import|require)\s*\(\s*['"]([^'"]+)['"]\s*\)/g)].map(m=>m[1]||m[2]);return {id:String(i),name:f.name,cat:'Core',loc:code.split(/\r?\n/).length,desc:'Archivo local; importaciones detectadas por patrón, no AST.',deps:imports.length,code,imports};}));
+        const edges=[];nodes.forEach((node,i)=>node.imports.filter(s=>s.startsWith('.')).forEach(spec=>{const base=spec.split('/').pop();const j=nodes.findIndex(n=>n.name===base||n.name.replace(/\.[^.]+$/,'')===base);if(j>=0&&j!==i&&!edges.some(([a,b])=>a===i&&b===j))edges.push([i,j]);}));
+        REPOSITORIES.local={name:'Archivos locales',nodes,edges};
+        document.querySelector('#repoSelect option[value="local"]').hidden=false;
+        document.getElementById('repoSelect').value='local';
+        changeRepository('local');
+      }catch{showToast('No se pudieron leer los archivos.');}
+      e.target.value='';
+    });
 
     // INSPECTOR & TABS
     function switchTab(tab) {
@@ -1005,16 +1039,22 @@
       document.getElementById('cardNodeName').innerText = node.name;
       document.getElementById('cardNodeDesc').innerText = node.desc;
       document.getElementById('metricLoc').innerText = `${node.loc} LOC`;
-      document.getElementById('metricComplexity').innerText = node.loc > 1500 ? 'O(N²)' : 'O(N log N)';
+      document.getElementById('metricComplexity').innerText = 'No medida';
       document.getElementById('metricDeps').innerText = `${node.deps} Links`;
       document.getElementById('metricCat').innerText = node.cat;
 
       const body = document.getElementById('tabBody');
+      if(currentRepoKey==='local'){
+        const pre=document.createElement('pre');pre.className='code-viewer';
+        const snippet = activeTab==='code'?node.code:activeTab==='ast'?JSON.stringify({name:node.name,lines:node.loc,imports:node.imports,method:'Detección textual; no AST'},null,2):activeTab==='mcp'?JSON.stringify({name:'inspect_local_file',description:'Esquema ilustrativo para inspección local; no es un servidor MCP',inputSchema:{type:'object',properties:{file:{type:'string',const:node.name}},required:['file']}},null,2):node.code.split('\n').slice(0,40).join('\n');
+        pre.textContent=snippet;body.replaceChildren(pre);return;
+      }
+
 
       if (activeTab === 'code') {
         body.innerHTML = `
           <div class="code-viewer">
-<span class="cmt">// Intercompiler 3D Spatial AST Parser</span>
+<span class="cmt">// Código ilustrativo ficticio; no se ha compilado ni leído un repositorio</span>
 <span class="kw">import</span> { ASTEngine, TopologicalGraph } <span class="kw">from</span> <span class="str">'@/core/ast-engine'</span>;
 <span class="kw">import</span> { LLMOrchestrator } <span class="kw">from</span> <span class="str">'@/cognitive/llm'</span>;
 
@@ -1034,7 +1074,7 @@
       nodeId: <span class="str">"${node.id}"</span>,
       category: <span class="str">"${node.cat}"</span>,
       totalLines: ${node.loc},
-      status: <span class="str">"COMPILADO_OK"</span>
+      status: <span class="str">"EJEMPLO_NO_COMPILADO"</span>
     };
   }
 }</div>
@@ -1077,17 +1117,17 @@
       } else if (activeTab === 'rag') {
         body.innerHTML = `
           <div class="code-viewer">
-<span class="cmt">// Cognitive RAG Embeddings & Chunk Slices</span>
+<span class="cmt">// Ejemplo ficticio de formato; no se calcularon embeddings</span>
 [
   {
     <span class="str">"chunkId"</span>: <span class="str">"chk_${node.id}_001"</span>,
-    <span class="str">"vectorScore"</span>: 0.9842,
+    <span class="str">"vectorScore"</span>: null,
     <span class="str">"content"</span>: <span class="str">"Export class ${node.name.replace(/\.[^/.]+$/, "")} implements ${node.cat}Pipeline..."</span>,
     <span class="str">"tokens"</span>: 184
   },
   {
     <span class="str">"chunkId"</span>: <span class="str">"chk_${node.id}_002"</span>,
-    <span class="str">"vectorScore"</span>: 0.9410,
+    <span class="str">"vectorScore"</span>: null,
     <span class="str">"content"</span>: <span class="str">"Dependency resolver for node: ${node.name} with ${node.deps} inbound connections"</span>,
     <span class="str">"tokens"</span>: 142
   }
@@ -1124,6 +1164,7 @@
       init3D();
 
       window.addEventListener('resize', () => {
+        if(fallback2D){draw2D();return;}
         if (camera && renderer && canvasEl) {
           const width = canvasEl.clientWidth;
           const height = canvasEl.clientHeight;

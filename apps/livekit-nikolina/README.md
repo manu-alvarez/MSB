@@ -10,3 +10,6 @@ La ruta pública `/MSB/apps/livekit-nikolina/` sirve el frontend Luxury. No redi
 ## Voz reactivada (24/12/2026)
 
 La acción «Hablar con Nikolina» abre `voz.html`, que usa exclusivamente el widget oficial del agente LiveKit Cloud de este proyecto. No se conecta al generador de tokens local; no transmite identidades ni datos de usuario. La voz arranca por elección del visitante (permiso explícito de micrófono). Las reservas y el menú son de muestra; el agente no tiene herramientas HTTP, cliente ni MCP, y no recoge datos personales. Los orígenes permitidos se mantienen en el dashboard, cámara/pantalla/chat desactivados, observabilidad deshabilitada y cuota Build gratuita. La disponibilidad queda limitada por el proveedor. Sin promesa de reserva real ni de latencia específica.
+
+## Estado de disponibilidad (29/12/2026)
+La pantalla no afirma conexión ni cifrado E2EE antes de establecer una llamada. La página de voz informa sobre carga/error y conserva el flujo del widget oficial; no se realizan reservas ni se envían datos de clientes. Se requiere autorización real de micrófono y cuota del servicio.

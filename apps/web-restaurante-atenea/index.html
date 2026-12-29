@@ -87,6 +87,8 @@ dialog{background:transparent;border:none;padding:0;max-width:100vw;max-height:1
 ::-webkit-scrollbar{width:4px}
 ::-webkit-scrollbar-track{background:var(--charcoal)}
 ::-webkit-scrollbar-thumb{background:var(--ember)}
+
+.reserve-sheet{max-width:740px;margin:auto;padding:clamp(5rem,9vw,8rem) 1.5rem 3rem;text-align:center}.reserve-kicker{font-size:.78rem;letter-spacing:.16em;color:var(--gold);font-weight:600}.reserve-sheet p{line-height:1.7;color:var(--cream)}.reserve-close{position:fixed;top:max(1rem,env(safe-area-inset-top));right:1rem;z-index:110;background:var(--charcoal);border:1px solid var(--gold);color:var(--cream);padding:.8rem 1rem;border-radius:2rem}.reserve-call{display:inline-flex;margin:1.5rem auto;min-height:44px;align-items:center;justify-content:center}.reserve-plan{padding:1.5rem;border:1px solid rgba(217,185,155,.3);text-align:left;background:rgba(255,255,255,.025);border-radius:1rem}.reserve-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin:1rem 0}.reserve-fields label{color:var(--cream);font-weight:500;min-width:0}.reserve-fields input,.reserve-fields select{width:100%;min-height:44px;color:var(--cream);color-scheme:dark;display:block;margin-top:.4rem}#form-feedback{padding:.75rem 0;overflow-wrap:anywhere}#copy-reservation[hidden]{display:none}.reserve-plan .btn-ghost{min-height:44px}@media(max-width:600px){.reserve-fields{grid-template-columns:1fr}.reserve-call{width:100%}.reserve-plan{padding:1rem}}
 </style>
 
     
@@ -346,7 +348,7 @@ dialog{background:transparent;border:none;padding:0;max-width:100vw;max-height:1
         <div>
           <span class="material-symbols-outlined text-3xl mb-3 block" style="color:var(--ember);font-variation-settings:'FILL' 0">phone</span>
           <p class="text-xs tracking-widest uppercase mb-2" style="color:var(--smoke)">Reservas</p>
-          <p class="font-serif text-lg" style="color:var(--gold)">+34 609 917 007</p>
+          <p class="font-serif text-lg" style="color:var(--gold)"><a href="tel:+34609917007">+34 609 917 007</a></p>
         </div>
         <div class="w-full h-px" style="background:rgba(196,181,253,.1)"></div>
         <div>
@@ -382,114 +384,26 @@ dialog{background:transparent;border:none;padding:0;max-width:100vw;max-height:1
 
 
 <!-- MODAL -->
-<dialog id="reservation-modal">
-  <div style="width:100%;min-height:100vh;background:var(--charcoal);color:var(--cream)">
-    <!-- Close -->
-    <button onclick="closeReservationModal()" style="position:fixed;top:1.5rem;right:1.5rem;z-index:110;background:rgba(13,11,9,.8);border:1px solid rgba(217,185,155,.2);color:var(--gold);padding:.6rem 1.2rem;font-size:.7rem;letter-spacing:.15em;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;gap:.5rem;border-radius:2rem;backdrop-filter:blur(8px)">
-      <span class="material-symbols-outlined" style="font-size:1.1rem">close</span>Cerrar
-    </button>
-
-    <div style="max-width:1100px;margin:0 auto;padding:6rem 2rem">
-      <!-- Header -->
-      <div style="text-align:center;margin-bottom:3rem">
-        <span style="font-size:.7rem;letter-spacing:.3em;text-transform:uppercase;color:var(--ember);display:block;margin-bottom:.75rem">Restaurante Atenea</span>
-        <h2 class="font-serif" style="font-size:clamp(2rem,5vw,3.5rem);font-weight:300;margin-bottom:1rem">Su Mesa Le Espera</h2>
-        <p style="color:var(--smoke);font-size:1rem;font-weight:300">La reserva web y por voz están temporalmente en pausa. Para consultar disponibilidad y reservar, llámenos al <a href="tel:+34609917007" class="underline">+34 609 917 007</a>. Este sitio no confirma reservas.</p>
-      </div>
-
-      <!-- Tabs -->
-      <div style="display:flex;justify-content:center;gap:0;margin-bottom:3rem">
-        <button id="tab-form" onclick="switchTab('form')" class="tab-active" style="padding:.8rem 2rem;font-size:.7rem;letter-spacing:.15em;text-transform:uppercase;font-weight:600;cursor:pointer;border:none;transition:all .3s">
-          <span class="material-symbols-outlined" style="vertical-align:middle;font-size:1rem;margin-right:.4rem;font-variation-settings:'FILL' 0">edit_note</span>Formulario Web (en pausa)
-        </button>
-        <button id="tab-ai" onclick="switchTab('ai')" class="tab-inactive" style="padding:.8rem 2rem;font-size:.7rem;letter-spacing:.15em;text-transform:uppercase;font-weight:600;cursor:pointer;transition:all .3s">
-          <span class="material-symbols-outlined" style="vertical-align:middle;font-size:1rem;margin-right:.4rem;font-variation-settings:'FILL' 0">mic</span>Asistente IA Nikolina (en pausa)
-        </button>
-      </div>
-
-      <!-- PANEL FORM -->
-      <div id="panel-form">
-        <div style="display:grid;grid-template-columns:1fr;gap:3rem;max-width:800px;margin:0 auto">
-          <div id="form-feedback" role="status" style="display:block;padding:1rem 1.5rem;font-size:.9rem;border-left:3px solid var(--ember)">Vista informativa del formulario. No introduzca datos personales: el envío está desactivado.</div>
-          <form id="reservation-form" onsubmit="submitReservation(event)" aria-describedby="form-feedback" style="display:flex;flex-direction:column;gap:2.5rem">
-            <div>
-              <p style="font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:var(--ember);margin-bottom:1.5rem">01. Detalles</p>
-              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem">
-                <div>
-                  <label class="field-label" for="date">Fecha</label>
-                  <input disabled class="input-dark" type="date" id="date" required style="color-scheme:dark">
-                </div>
-                <div>
-                  <label class="field-label" for="time">Hora</label>
-                  <select disabled class="input-dark" id="time" required style="appearance:none">
-                    <option value="" disabled selected>Seleccionar</option>
-                    <option value="13:30">13:30</option><option value="14:00">14:00</option>
-                    <option value="14:30">14:30</option><option value="20:30">20:30</option>
-                    <option value="21:00">21:00</option><option value="21:30">21:30</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="field-label" for="guests">Personas</label>
-                  <select disabled class="input-dark" id="guests" style="appearance:none">
-                    <option value="1">1</option><option value="2" selected>2</option>
-                    <option value="3">3</option><option value="4">4</option>
-                    <option value="5">5</option><option value="6">6</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-            <div>
-              <p style="font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:var(--ember);margin-bottom:1.5rem">02. Contacto</p>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
-                <div><label class="field-label" for="firstname">Nombre</label><input disabled class="input-dark" type="text" id="firstname" placeholder="Su nombre" required></div>
-                <div><label class="field-label" for="lastname">Apellidos</label><input disabled class="input-dark" type="text" id="lastname" placeholder="Sus apellidos"></div>
-                <div><label class="field-label" for="email">Email</label><input disabled class="input-dark" type="email" id="email" placeholder="ejemplo@correo.com"></div>
-                <div><label class="field-label" for="phone">Teléfono</label><input disabled class="input-dark" type="tel" id="phone" placeholder="+34 000 000 000"></div>
-              </div>
-            </div>
-            <div>
-              <p style="font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:var(--ember);margin-bottom:1.5rem">03. Peticiones Especiales</p>
-              <label class="field-label" for="requests">Alergias o preferencias (Opcional)</label>
-              <textarea disabled class="input-dark" id="requests" rows="3" placeholder="Alergias, celebraciones, preferencias..." style="resize:none;border-bottom:1px solid rgba(217,185,155,.3);width:100%;padding:.5rem 0;outline:none;background:transparent"></textarea>
-            </div>
-            <div style="display:flex;gap:1rem;flex-wrap:wrap">
-              <button type="button" onclick="closeReservationModal()" class="btn-ghost">Cancelar</button>
-              <button type="submit" id="btn-submit" disabled class="btn-primary ember-glow">Reserva web no disponible</button>
-            </div>
-          </form>
+<dialog id="reservation-modal" aria-labelledby="reserve-title">
+  <div style="width:100%;min-height:100svh;background:var(--charcoal);color:var(--cream)">
+    <button onclick="closeReservationModal()" class="reserve-close" aria-label="Cerrar reserva">✕ Cerrar</button>
+    <div class="reserve-sheet">
+      <span class="reserve-kicker">RESTAURANTE ATENEA · RESERVAS TELEFÓNICAS</span>
+      <h2 id="reserve-title" class="font-serif" style="font-size:clamp(2rem,5vw,3.5rem);font-weight:300;margin:1rem 0">Su mesa le espera</h2>
+      <p>Prepare los detalles y llame al restaurante para consultar disponibilidad. No se envían datos ni se confirma una reserva desde esta página.</p>
+      <a class="btn-primary ember-glow reserve-call" href="tel:+34609917007">Llamar · +34 609 917 007</a>
+      <form class="reserve-plan" id="reservation-form">
+        <p class="reserve-kicker">Preparar la consulta (opcional)</p>
+        <div class="reserve-fields">
+          <label for="date">Fecha<input class="input-dark" type="date" id="date" required></label>
+          <label for="service">Servicio<select class="input-dark" id="service"><option>Comida</option><option>Cena</option></select></label>
+          <label for="guests">Comensales<input class="input-dark" type="number" id="guests" min="1" max="100" value="2" required></label>
         </div>
-      </div>
-
-      <!-- PANEL AI -->
-      <div id="panel-ai" style="display:none">
-        <div style="max-width:520px;margin:0 auto;text-align:center">
-          <!-- Orb -->
-          <div style="position:relative;width:180px;height:180px;margin:0 auto 2rem">
-            <div id="nikolina-ring" style="position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(196,181,253,.25);animation:float 6s ease-in-out infinite"></div>
-            <div id="nikolina-orb" class="nikolina-orb" style="position:absolute;inset:8px;display:flex;align-items:center;justify-content:center">
-              <span class="material-symbols-outlined" style="font-size:3rem;color:var(--text-dim);font-variation-settings:'FILL' 1" id="nikolina-icon">mic</span>
-            </div>
-            <div id="nikolina-status-badge" style="position:absolute;bottom:-1rem;left:50%;transform:translateX(-50%);background:var(--ash);border:1px solid rgba(196,181,253,.15);padding:.3rem 1rem;border-radius:2rem;font-size:.6rem;letter-spacing:.15em;text-transform:uppercase;color:var(--smoke);white-space:nowrap">DESCONECTADO</div>
-          </div>
-
-          <h3 class="font-serif" style="font-size:1.8rem;font-weight:300;margin-bottom:.75rem;color:var(--cream)">Nikolina, tu Asistente IA</h3>
-          <p style="color:var(--smoke);font-size:.9rem;margin-bottom:2rem;line-height:1.7">La asistente de voz está temporalmente en pausa. No se conectará el micrófono ni se enviarán datos. Las reservas se atienden por teléfono.</p>
-
-          <div style="display:flex;flex-direction:column;gap:1rem;align-items:center">
-            <input disabled id="ai-caller-name" type="text" placeholder="Tu nombre (opcional)..." maxlength="40" class="input-dark" style="max-width:360px;text-align:center">
-            <button disabled id="btn-ai-connect" class="btn-primary ember-glow" style="width:100%;max-width:360px;display:flex;align-items:center;justify-content:center;gap:.75rem">
-              <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 0">call</span>
-              <span id="btn-ai-label">VOZ NO DISPONIBLE</span>
-            </button>
-            <button id="btn-ai-mute" disabled class="btn-ghost" style="width:100%;max-width:360px;display:none;align-items:center;justify-content:center;gap:.5rem">
-              <span class="material-symbols-outlined" style="font-size:1rem;font-variation-settings:'FILL' 0" id="mute-icon">mic</span>
-              <span id="mute-label">MICRÓFONO ACTIVO</span>
-            </button>
-          </div>
-          <p style="font-size:.6rem;letter-spacing:.15em;text-transform:uppercase;color:var(--smoke);margin-top:2rem">Servicio de voz no disponible</p>
-          
-        </div>
-      </div>
+        <button type="submit" class="btn-ghost">Preparar consulta</button>
+        <p id="form-feedback" role="status" aria-live="polite"></p>
+        <button type="button" class="btn-ghost" id="copy-reservation" hidden>Copiar consulta</button>
+      </form>
+      <p style="font-size:.875rem;margin-top:1.75rem;color:var(--cream)">Las alergias o solicitudes especiales deben comentarse directamente con el restaurante.</p>
     </div>
   </div>
 </dialog>
@@ -558,26 +472,25 @@ function closeReservationModal(){
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.open)closeReservationModal();});
 
-// Tabs
-function switchTab(tab){
-  const isForm=tab==='form';
-  document.getElementById('panel-form').style.display=isForm?'block':'none';
-  document.getElementById('panel-ai').style.display=isForm?'none':'block';
-  document.getElementById('tab-form').className=isForm?'tab-active':'tab-inactive';
-  document.getElementById('tab-ai').className=isForm?'tab-inactive':'tab-active';
-}
-
-// Reserva informativa: sin integración pública verificada, no se envía ningún dato.
-function submitReservation(event){
-  event.preventDefault();
-  const feedback=document.getElementById('form-feedback');
-  feedback.textContent='La reserva web no está disponible. Consulte disponibilidad por teléfono.';
-  feedback.style.display='block';
-}
-function toggleNikolinaCall(){
-  document.getElementById('nikolina-status-badge').textContent='NO DISPONIBLE';
-}
-function toggleMute(){ /* no active connection */ }
+// Preparación local de la llamada, sin datos personales ni conexión externa.
+const reserveForm=document.getElementById('reservation-form');
+const dateInput=document.getElementById('date');
+const today=new Date();const localDate=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
+dateInput.min=localDate;dateInput.value=localDate;
+reserveForm.addEventListener('submit',e=>{
+ e.preventDefault();if(!reserveForm.reportValidity())return;
+ const [year,month,day]=dateInput.value.split('-');
+ const persons=Number(document.getElementById('guests').value);
+ if(!Number.isInteger(persons)||persons<1||persons>100||dateInput.value<localDate)return;
+ const service=document.getElementById('service').value;
+ document.getElementById('form-feedback').textContent=`Hola, quería consultar disponibilidad para ${persons} ${persons===1?'persona':'personas'} el ${day}/${month}/${year}, para ${service.toLowerCase()}.`;
+ document.getElementById('copy-reservation').hidden=false;
+});
+document.getElementById('copy-reservation').addEventListener('click',async()=>{
+ const btn=document.getElementById('copy-reservation');
+ try{await navigator.clipboard.writeText(document.getElementById('form-feedback').textContent);btn.textContent='Consulta copiada';}catch{btn.textContent='Selecciona y copia el texto anterior';}
+});
+modal.addEventListener('close',()=>document.body.style.overflow='');
 </script>
 </body>
 </html>

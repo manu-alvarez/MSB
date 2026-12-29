@@ -305,6 +305,7 @@ class TeringoCockpit {
     document.getElementById('badgePriority').textContent='Sin prioridad';
     document.getElementById('textNextAction').textContent='Analiza un correo para ver la próxima acción.';
     document.getElementById('thoughtTerminal').textContent='Aún no se ha analizado este correo.';
+    document.getElementById('memoryMatches').textContent='0';
   }
   persist(){
     try{saveHistory(window.localStorage,this.persistence,this.history);return true;}
@@ -362,16 +363,12 @@ class TeringoCockpit {
     document.getElementById('draftBody').value = analysis.draft_body || '';
 
     // Terminal de Pensamiento CoT
-    const thought = analysis.thought_chain || 
-      `1. Extracción de entidades: Remitente verificado.\n` +
-      `2. Clasificación: Evaluada correspondencia semántica con categorías B2B.\n` +
-      `3. Prioridad: Calculada urgencia logística y valor comercial de la orden.\n` +
-      `4. Síntesis ejecutiva: Redactado borrador formal cumpliendo protocolo TERINGO S.L.U.`;
+    const thought = analysis.thought_chain || 'Clasificación orientativa por reglas locales; sin verificación externa.';
     document.getElementById('thoughtTerminal').innerText = thought;
 
     // Memoria Few-Shot
     const matchCount = analysis.few_shot_used || 0;
-    document.getElementById('memoryMatches').innerText = `${matchCount} coincidencia${matchCount === 1 ? '' : 's'}`;
+    document.getElementById('memoryMatches').textContent = String(matchCount);
   }
 
   localFallbackInference(_sender, subject, body) {

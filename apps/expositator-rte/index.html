@@ -12,6 +12,22 @@
     <link rel="stylesheet" crossorigin href="./assets/index-CetLPKot.css">
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"></div><details id="written-fallback" style="position:relative;margin:12px;padding:14px;border:1px solid #10b981;border-radius:12px;background:#0f172a;color:#e2e8f0">
+<summary style="cursor:pointer;font-weight:700;color:#34d399">Practicar sin cámara ni micrófono</summary>
+<p>Analiza el texto de una exposición con métricas locales, sin IA ni envío de datos.</p>
+<form id="written-exercise"><label for="written-transcript">Texto de la exposición</label><textarea id="written-transcript" required maxlength="20000" rows="5" style="display:block;width:100%;margin:8px 0;background:#1e293b;color:#f8fafc;padding:8px;border:1px solid #64748b"></textarea>
+<label for="written-duration">Duración en segundos (opcional)</label><input id="written-duration" type="number" min="1" max="36000" style="margin:8px;background:#1e293b;color:#fff;padding:6px;border:1px solid #64748b"><button type="submit" style="padding:8px 14px;background:#10b981;color:#052e24;border:0;border-radius:6px;font-weight:700">Obtener métricas</button></form>
+<p id="written-result" role="status" style="line-height:1.55"></p></details><script>
+(()=>{const form=document.getElementById('written-exercise'),output=document.getElementById('written-result');if(!form||!output)return;
+form.addEventListener('submit',e=>{e.preventDefault();const text=document.getElementById('written-transcript').value.trim(),seconds=Number(document.getElementById('written-duration').value);
+const words=text.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)||[];
+if(!words.length){output.textContent='Introduce el texto de tu intervención.';return;}
+const filler=(text.match(/(?:^|[^\p{L}])(?:eh+|mmm+|este|o sea|bueno|digamos)(?=$|[^\p{L}])/giu)||[]).length;
+const sentences=text.split(/[.!?]+/).filter(s=>s.trim()).length;
+const metrics=[words.length+' palabras',sentences+' frases aproximadas',filler+' señales de posibles muletillas'];
+if(seconds>0&&Number.isFinite(seconds))metrics.push(Math.round(words.length*60/seconds)+' palabras/minuto según la duración aportada');
+output.textContent=metrics.join(' · ')+'. Revisa introducción, desarrollo y conclusión; las muletillas y las frases son estimaciones, no una calificación de tribunal.';
+});})();
+</script>
   </body>
 </html>

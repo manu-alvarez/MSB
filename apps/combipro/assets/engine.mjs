@@ -9,7 +9,7 @@ export const MARKETS = Object.freeze([
  {id:'penalty',label:'Penalti en el partido',keys:[],unsupported:true,reason:'The Odds API no documenta este mercado; no se ofrecen cuotas inventadas.'}
 ].map(m=>Object.freeze({...m,keys:Object.freeze(m.keys),unsupported:m.unsupported??false,reason:m.reason??''})));
 export const PROFILES=Object.freeze({
- safe:Object.freeze({label:'Casi Segura',minImplied:60,maxPicks:3,description:'Filtro de cuota implícita redondeada ≥60%; no garantiza acierto.'}),
+ safe:Object.freeze({label:'Umbral implícito ≥60%',minImplied:60,maxPicks:3,description:'Filtro de cuota implícita redondeada ≥60%; no garantiza acierto.'}),
  balanced:Object.freeze({label:'Intermedia',minImplied:40,maxPicks:5,description:'Filtro de cuota implícita redondeada ≥40%; no estima valor esperado.'}),
  turbo:Object.freeze({label:'Pelotazo',minImplied:20,maxPicks:8,description:'Filtro de cuota implícita redondeada ≥20%; no garantiza acierto ni retorno.'})
 });
