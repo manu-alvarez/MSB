@@ -1,38 +1,20 @@
 <!doctype html>
 <html lang="es">
   <head>
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="alternate icon" href="./favicon.ico" />
-    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <meta charset="UTF-8" />
-    
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>Traductor PRO — MSBross</title>
+    <title>Traductor PRO v3.0</title>
     <style>
       body, html { background: #050508; margin: 0; padding: 0; overflow-x: hidden; width: 100vw; }
     </style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Outfit:wght@300;400;700;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-    <script type="module" crossorigin src="./assets/index-Dc5kA1Uw.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DZ_wtYSs.css">
+    <script type="module" crossorigin src="./assets/index-DAGhId3g.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BcLUkzEo.css">
   </head>
   <body style="background: #050508;">
     <div id="root"></div>
-    <script>
-      window.addEventListener('keydown', (e) => {
-        if (e.ctrlKey && e.shiftKey && e.key === 'M') {
-          e.preventDefault();
-          const token = window.prompt('MSBross Bóveda: Introduce el token maestro para activar el Modo Dios (LLM Proxy):');
-          if (token) {
-            localStorage.setItem('msbross_godmode_token', token);
-            alert('Modo Dios activado. Tus peticiones usarán el proxy seguro.');
-          } else if (token === '') {
-            localStorage.removeItem('msbross_godmode_token');
-            alert('Modo Dios desactivado. Usando claves públicas.');
-          }
-        }
-      });
-    </script>
   </body>
 </html>
