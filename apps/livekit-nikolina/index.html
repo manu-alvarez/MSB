@@ -18,9 +18,14 @@
         .app-container > .main-stage { padding-bottom: calc(2.5rem + env(safe-area-inset-bottom)); }
         .app-container > .app-footer { bottom: max(0.35rem, env(safe-area-inset-bottom)); pointer-events: none; }
       }
+      .nikolina-demo-nav{position:fixed;z-index:9999;right:max(12px,env(safe-area-inset-right));bottom:max(28px,calc(env(safe-area-inset-bottom) + 18px));padding:10px 12px;border:1px solid #d4af37;border-radius:12px;background:#0d0e13;color:#e8c97a;font:600 12px/1.35 Roboto,system-ui,sans-serif;box-shadow:0 6px 24px #0008}
+      .nikolina-demo-nav summary{cursor:pointer;list-style-position:inside}
+      .nikolina-demo-nav a{display:block;color:#fff;text-decoration:none;padding:9px 5px}
+      .nikolina-demo-nav a:hover,.nikolina-demo-nav a:focus-visible{color:#e8c97a;text-decoration:underline}
+      .nikolina-demo-nav p{margin:4px 0;color:#d4d4d4;font-weight:400;max-width:180px}
     </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"></div><details class="nikolina-demo-nav"><summary>Paneles de gestión</summary><a href="./admin/" target="_blank" rel="noopener">Admin · demostración</a><a href="./dev/" target="_blank" rel="noopener">Dev · demostración</a><p>Datos ficticios y cambios locales. Sin acceso a gestión real.</p></details>
   </body>
 </html>
