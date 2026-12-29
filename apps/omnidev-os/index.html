@@ -10,7 +10,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MPO: Meta-Prompt Orchestrator (Sistema Operativo Híbrido)</title>
-    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+
     <style>
         :root {
             --primary-color: #2563eb;
@@ -44,15 +44,16 @@
         .badge.completed { background-color: var(--success-color); color: white; }
         .badge.failed { background-color: var(--danger-color); color: white; }
         .mermaid-container { background-color: #ffffff; padding: 15px; border-radius: 6px; border: 1px dashed #cbd5e1; display: flex; justify-content: center; }
+        [hidden]{display:none!important}.export-actions{display:flex;gap:8px;margin-top:8px}.export-actions button{background:#334155}.mermaid-container{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.plan-node{padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.plan-node h3{font-size:15px}.plan-node p{font-size:13px}.msb-public-assist{margin-top:16px;border:1px solid #cbd5e1;padding:12px;border-radius:8px}.msb-public-assist summary{cursor:pointer;font-weight:700;color:#1d4ed8}.msb-public-assist button{margin:8px 0}.msb-public-assist label{font-size:13px}.msb-public-assist input[type=checkbox]{width:auto}.msb-public-assist button:disabled{opacity:.5}.msb-public-assist pre{background:#f1f5f9;padding:12px;border-radius:6px}.terminal{height:auto;min-height:180px}@media(max-width:750px){body{padding:12px}.dashboard-grid{grid-template-columns:1fr;gap:12px}.mermaid-container{grid-template-columns:1fr}.card{padding:15px}}
     </style>
 </head>
 <body>
 
 <div class="dashboard-grid">
-    
+
     <div class="card full-width">
         <h1>🏛️ MPO: Meta-Prompt Orchestrator</h1>
-        <p><strong>Capa de Control Unificada:</strong> Orquestación Meta-Cognitiva, Despliegue en <i>DeepSeek Harness</i> (Ejecución Efímera), e Invocación Analítica en <i>OpenCodeReview</i> (Auditoría SARIF). Diseñado para operar bajo directrices <strong>AESIA e INCIBE</strong>.</p>
+        <p><strong>Diseño de sistemas multiagente:</strong> convierte una intención en un plan de arquitectura editable y exportable. No se conecta a MCP, DeepSeek Harness, repositorios ni auditores reales sin un runtime autorizado.</p>
     </div>
 
     <!-- Panel de Configuración -->
@@ -62,7 +63,7 @@
         </div>
         <div class="form-group">
             <label>Nombre de Instancia de Sistema:</label>
-            <input type="text" id="sysName" value="DSH-Deployment-Alpha">
+            <input type="text" id="sysName" value="DSH-Deployment-Alpha" maxlength="100">
         </div>
         <div class="form-group">
             <label>Entorno de Ejecución (Harness Mode):</label>
@@ -74,32 +75,32 @@
         </div>
         <div class="form-group">
             <label>Intención Semántica / Requisitos:</label>
-            <textarea id="taskGoal" rows="4">Desarrollar middleware de cifrado, instanciar tests unitarios, enviar commit al repositorio remoto y solicitar revisión estricta de código.</textarea>
+            <textarea id="taskGoal" rows="4" maxlength="6000">Desarrollar middleware de cifrado, instanciar tests unitarios, enviar commit al repositorio remoto y solicitar revisión estricta de código.</textarea>
         </div>
-        <button onclick="iniciarOrquestacion()">🚀 Inicializar Secuencia Multi-Agente</button>
+        <button id="compile-plan">🚀 Compilar plan multiagente</button><div class="export-actions" id="export-actions" hidden><button id="export-json">Descargar JSON</button><button id="export-md">Descargar Markdown</button></div><div id="assist-host"></div>
     </div>
 
     <!-- Monitor de Integración -->
     <div class="card">
         <div class="card-header">
-            <h2>🤖 Monitor de Módulos (Cores & Plugins)</h2>
+            <h2>🤖 Estado del diseño (sin conexiones reales)</h2>
         </div>
         <div id="agent-list">
             <div class="agent-status-row" id="core-meta">
                 <span>🧠 Meta-Cognitive Core (Orquestación)</span>
-                <span class="badge pending">Standby</span>
+                <span class="badge pending">Sin configurar</span>
             </div>
             <div class="agent-status-row" id="core-mcp">
                 <span>🔌 Enrutador MCP (Protocolo JSON-RPC)</span>
-                <span class="badge pending">Standby</span>
+                <span class="badge pending">Sin configurar</span>
             </div>
             <div class="agent-status-row" id="core-dsh">
                 <span>🛠️ DeepSeek Harness (Sandboxing Firecracker)</span>
-                <span class="badge pending">Standby</span>
+                <span class="badge pending">Sin configurar</span>
             </div>
             <div class="agent-status-row" id="core-ocr">
                 <span>🔍 OpenCodeReview (Validación SARIF)</span>
-                <span class="badge pending">Standby</span>
+                <span class="badge pending">Sin configurar</span>
             </div>
         </div>
     </div>
@@ -107,7 +108,7 @@
     <!-- Representación de Arquitectura Dinámica -->
     <div class="card full-width">
         <div class="card-header">
-            <h2>📊 Representación Topológica del Sistema Generado</h2>
+            <h2>📊 Topología del plan</h2>
         </div>
         <div class="mermaid-container" id="mermaid-render-target">
             <!-- Gráfico renderizado dinámicamente -->
@@ -117,101 +118,22 @@
     <!-- Filtro de Salida y Consola -->
     <div class="card full-width">
         <div class="card-header">
-            <h2>📝 Terminal de Logs / Filtro de Salida (Defensa IPI)</h2>
+            <h2>📝 Registro de compilación local</h2>
         </div>
         <div class="terminal" id="terminal-logs">
-            <div class="terminal-line">[SYSTEM] Listo para recibir configuración de usuario...</div>
+            <div class="terminal-line">Listo para compilar un plan local.</div>
         </div>
     </div>
 
 </div>
 
-<script>
-    mermaid.initialize({ startOnLoad: true, theme: 'default', securityLevel: 'loose' });
-
-    const log = (msg) => {
-        const term = document.getElementById('terminal-logs');
-        const time = new Date().toLocaleTimeString();
-        term.innerHTML += `<div class="terminal-line">[${time}] ${msg}</div>`;
-        term.scrollTop = term.scrollHeight;
-    };
-
-    const updateStatus = (id, statusClass, statusText) => {
-        const el = document.querySelector(`#${id} .badge`);
-        el.className = `badge ${statusClass}`;
-        el.textContent = statusText;
-    };
-
-    const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-
-    async function iniciarOrquestacion() {
-        const sysName = document.getElementById('sysName').value;
-        const mode = document.getElementById('harnessMode').value;
-        
-        document.getElementById('terminal-logs').innerHTML = ''; 
-        log(`Iniciando secuencia de despliegue para el sistema: ${sysName}`);
-        log(`Activando directivas de cumplimiento normativo (Marco AESIA - IA Act)...`);
-
-        // Etapa 1: Orquestación
-        updateStatus('core-meta', 'running', 'Procesando');
-        log(`[Meta-Cognitive Core] Descomponiendo intención en Grafos Acíclicos Dirigidos...`);
-        await sleep(1500);
-        updateStatus('core-meta', 'completed', 'Estructurado');
-        
-        // Etapa 2: Red y Protocolo
-        updateStatus('core-mcp', 'running', 'Negociando');
-        log(`[MCP Router] Estableciendo conexión stateful JSON-RPC 2.0 con servidores host...`);
-        await sleep(1200);
-        log(`[MCP Router] Negociación de herramientas y recursos exitosa. Permisos verificados.`);
-        updateStatus('core-mcp', 'completed', 'Conectado');
-
-        // Etapa 3: Ejecución de Arnés
-        updateStatus('core-dsh', 'running', 'Desplegando');
-        log(`[DeepSeek Harness] Arranque en frío de microVM (<200ms) en modo: ${mode}`);
-        await sleep(1000);
-        log(`[DeepSeek Harness] Política de red aplicada (Prevención vector CVE-2026-82533).`);
-        await sleep(1500);
-        log(`[DeepSeek Harness] Compilación local exitosa. Emitiendo commit a repositorio destino...`);
-        updateStatus('core-dsh', 'completed', 'Código Desplegado');
-
-        // Etapa 4: Auditoría de Calidad
-        updateStatus('core-ocr', 'running', 'Auditando');
-        log(`[OpenCodeReview] Extrayendo 'git merge-base' y blobs modificados...`);
-        await sleep(1500);
-        log(`[OpenCodeReview] Análisis LLM / Determinista completado. Filtrando Inyecciones IPI...`);
-        await sleep(1200);
-        log(`[OpenCodeReview] Reporte JSON SARIF generado: [0] Vulnerabilidades Críticas detectadas.`);
-        updateStatus('core-ocr', 'completed', 'Validado');
-
-        log(`[SYSTEM] Operación Multi-Agente completada con éxito.`);
-        
-        renderizarMermaid();
-    }
-
-    function renderizarMermaid() {
-        const graphDefinition = `
-        graph TD
-            MC[Meta-Cognitive Core] -->|Intención| MCP[Model Context Protocol Router]
-            MCP -->|Solicitud JSON-RPC| DSH[DeepSeek Harness Workspace]
-            DSH -->|Commit de Código| GIT[(Repositorio Git)]
-            GIT -->|Llamada CI/CD| OCR[OpenCodeReview Agent]
-            
-            subgraph Verificación de Calidad
-                OCR -->|Análisis| SARIF[Archivo SARIF JSON]
-                SARIF -->|Feedback Determinista| OutputFilter[Output Filter]
-            end
-            
-            OutputFilter -.->|Reinyección de Errores| MC
-        `;
-        
-        const target = document.getElementById('mermaid-render-target');
-        target.innerHTML = '';
-        mermaid.render('generated-graph', graphDefinition).then(result => {
-            target.innerHTML = result.svg;
-        }).catch(err => {
-            target.innerHTML = '<p style="color:red">Error en el renderizado de topología.</p>';
-        });
-    }
-</script>
-</body>
-</html>
+<script type="module">
+import {compilePlan,asMarkdown} from './planner.mjs';import {mountPublicAssist} from './public-assist.mjs';
+const $=id=>document.getElementById(id);let plan=null;
+const log=msg=>{const row=document.createElement('div');row.className='terminal-line';row.textContent='['+new Date().toLocaleTimeString()+'] '+msg;$('terminal-logs').append(row);};
+function status(id,text,cls='pending'){const el=$('core-'+id).querySelector('.badge');el.className='badge '+cls;el.textContent=text;}
+function download(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+$('compile-plan').onclick=()=>{try{plan=compilePlan({name:$('sysName').value,mode:$('harnessMode').value,goal:$('taskGoal').value});$('terminal-logs').replaceChildren();log('Plan compilado localmente; ningún servicio externo conectado.');const graph=$('mermaid-render-target');graph.replaceChildren();for(const n of plan.nodes){status(n.id,n.status,n.id==='meta'?'completed':'pending');const item=document.createElement('article');item.className='plan-node';const h=document.createElement('h3');h.textContent=n.title;const p=document.createElement('p');p.textContent=n.requirements.join(' · ');item.append(h,p);graph.append(item);log(n.title+': '+n.status);} $('export-actions').hidden=false;}catch(e){log(e.message);}};
+$('export-json').onclick=()=>{if(plan)download('mpo-plan.json',JSON.stringify(plan,null,2),'application/json');};$('export-md').onclick=()=>{if(plan)download('mpo-plan.md',asMarkdown(plan),'text/markdown');};
+mountPublicAssist($('assist-host'),{app:'omnidev-os',getText:()=>`Propón un plan técnico y riesgos revisables, sin afirmar ejecución: ${$('taskGoal').value}`});
+</script></body></html>

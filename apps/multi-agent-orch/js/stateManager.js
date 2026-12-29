@@ -18,7 +18,8 @@ import { db } from './persistence.js';
  */
 export class WorkflowState {
   constructor(data = {}) {
-    this.workflowId = data.workflowId || crypto.randomUUID();
+    this.workflowId = data.workflowId || data.id || crypto.randomUUID();
+    this.id = this.workflowId; // IndexedDB workflows keyPath
     this.workflowType = data.workflowType || 'custom';
     this.query = data.query || '';
     this.currentNode = data.currentNode || 'research';

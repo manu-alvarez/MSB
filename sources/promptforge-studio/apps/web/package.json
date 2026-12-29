@@ -1,0 +1,38 @@
+{
+  "name": "@pgen/web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@pgen/core": "*",
+    "autoprefixer": "^10.6.1",
+    "clsx": "^2.1.1",
+    "dexie": "^4.0.1",
+    "dexie-react-hooks": "^1.1.7",
+    "dompurify": "^3.2.0",
+    "framer-motion": "^13.4.2",
+    "lucide-react": "^1.47.0",
+    "marked": "^15.0.0",
+    "postcss": "^8.5.28",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tailwind-merge": "^3.7.0",
+    "tailwindcss": "^3.4.19",
+    "zustand": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.0",
+    "vite-plugin-pwa": "^0.21.0"
+  }
+}

@@ -4,9 +4,6 @@
 <!-- Canonical public route; local and offline installations retain the existing application. -->
 <script>(()=>{const legacy=['','MSB','apps','prompt-generator'].join('/')+'/';const p=location.pathname;if(navigator.onLine!==false&&['manuelalvarez.dev','www.manuelalvarez.dev','manu-alvarez.github.io'].includes(location.hostname)&&(p===legacy||p===legacy+'index.html'))location.replace('https://manuelalvarez.dev/promptforge-studio/'+location.search+location.hash);})();</script>
 
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="alternate icon" href="./favicon.ico" />
-    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>PromptForge Studio — Compilador cognitivo de prompts</title>
@@ -16,7 +13,8 @@
     />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#080b14" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f7fb" />
-    
+    <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <style>
       #boot {
         position: fixed;
@@ -40,11 +38,21 @@
         to { transform: rotate(360deg); }
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-BzBRfJh6.js"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          regs.forEach((r) => r.unregister());
+        });
+        if (window.caches) {
+          caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
+        }
+      }
+    </script>
+    <script type="module" crossorigin src="./assets/index-DFTma1wq.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/db-BbKgqkon.js">
     <link rel="modulepreload" crossorigin href="./assets/vendor-DGglHWam.js">
     <link rel="modulepreload" crossorigin href="./assets/md-DS82J0u8.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-Ck7GyrZs.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-CWkySBId.css">
   <link rel="manifest" href="./manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="./registerSW.js"></script></head>
   <body>
     <div id="boot">

@@ -69,7 +69,7 @@
       <div class="header-brand">
         <span class="brand-icon" aria-hidden="true">🤖</span>
         <h1 class="brand-title">Multi-Agent Orchestrator</h1>
-        <span class="brand-badge" id="versionBadge">v1.0.0</span>
+        <span class="brand-badge" id="versionBadge">v1.1.0</span>
       </div>
       <div class="header-actions">
         <button class="btn-icon" id="btnThemeToggle" aria-label="Cambiar tema" title="Cambiar tema">
@@ -80,7 +80,7 @@
         </button>
         <span class="connection-status" id="connectionStatus" aria-live="polite" title="Estado de conexión">
           <span class="status-dot online" aria-hidden="true"></span>
-          <span class="status-text">Online</span>
+          <span class="status-text">Planificación local</span>
         </span>
       </div>
     </header>
@@ -120,13 +120,13 @@
 
         <!-- Quick Start Console -->
         <div class="card" style="margin-bottom: var(--space-6); padding: var(--space-4); background: var(--color-bg-secondary); border: 1px solid var(--color-border); border-radius: var(--radius-lg); display: flex; gap: var(--space-3); align-items: center; box-shadow: var(--shadow-sm);">
-          <input type="text" id="dashboardQueryInput" placeholder="Ejecutar enjambre multi-agente: escribe un objetivo o requerimiento..." style="flex: 1; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); border: 1px solid var(--color-border); background: var(--color-bg-primary); color: var(--color-text-primary); font-size: var(--font-size-base); outline: none;">
+          <input type="text" id="dashboardQueryInput" maxlength="6000" placeholder="Describe un objetivo para generar un plan local..." style="flex: 1; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); border: 1px solid var(--color-border); background: var(--color-bg-primary); color: var(--color-text-primary); font-size: var(--font-size-base); outline: none;">
           <button id="dashboardQuerySubmit" class="btn btn-primary" style="white-space: nowrap; padding: var(--space-3) var(--space-5); font-weight: 600;">
-            🚀 Ejecutar Swarm
+            🚀 Preparar plan
           </button>
         </div>
 
-        <div class="stats-grid">
+        <p class="local-scope">Los roles ejecutan pasos de planificación en tu navegador. No investigan fuentes externas ni despliegan código. La aprobación registra el plan, no ejecuta tareas. Los registros de versiones anteriores pueden contener simulaciones.</p><div id="public-assist-host"></div><button id="export-active-plan" class="btn btn-primary" type="button">Descargar plan JSON</button><div class="stats-grid">
           <article class="stat-card">
             <div class="stat-value" id="statWorkflows">0</div>
             <div class="stat-label">Workflows Activos</div>
@@ -168,7 +168,7 @@
             <div class="dag-arrow" aria-hidden="true">→</div>
             <div class="dag-node" data-node="executor">
               <div class="dag-icon" aria-hidden="true">⚡</div>
-              <div class="dag-name">Executor</div>
+              <div class="dag-name">Registro</div>
               <div class="dag-status">idle</div>
             </div>
             <div class="dag-arrow" aria-hidden="true">→</div>
@@ -180,7 +180,7 @@
           </div>
         </div>
 
-        <h3 class="section-title">Logs en Tiempo Real</h3>
+        <div id="dagMetrics" class="stats-grid" aria-label="Métricas de planificación"></div><h3 class="section-title">Registro de planificación</h3>
         <div class="logs-container" id="logsContainer" role="log" aria-live="polite" aria-label="Logs de eventos del sistema">
           <div class="logs" id="logs" tabindex="0"></div>
         </div>
@@ -234,17 +234,17 @@
               <h3 class="agent-card__name">Research Agent</h3>
               <span class="agent-card__status agent-card__status--idle" aria-live="polite">idle</span>
             </header>
-            <p class="agent-card__desc">Extracción neural de requerimientos y análisis de fuentes objetivas.</p>
+            <p class="agent-card__desc">Extracción local de requisitos; sin consulta externa.</p>
             <dl class="agent-card__stats">
               <div><dt>Ejecuciones</dt><dd>0</dd></div>
-              <div><dt>Éxito</dt><dd>100.0%</dd></div>
+              <div><dt>Éxito</dt><dd>0.0%</dd></div>
               <div><dt>Tiempo medio</dt><dd>0ms</dd></div>
             </dl>
             <ul class="agent-card__caps" aria-label="Capacidades">
-              <li class="badge">web_search</li>
-              <li class="badge">neural_analysis</li>
-              <li class="badge">source_verification</li>
-              <li class="badge">llm_extraction</li>
+              <li class="badge">requirement_parsing</li>
+              <li class="badge">scope_definition</li>
+              <li class="badge">source_checklist</li>
+              <li class="badge">local_analysis</li>
             </ul>
           </article>
           <article class="agent-card agent-card--idle" data-agent-id="supervisor" role="region" aria-label="Agente Supervisor Agent">
@@ -256,7 +256,7 @@
             <p class="agent-card__desc">Evaluación de calidad de respuestas, score de satisfacción y loops de iteración.</p>
             <dl class="agent-card__stats">
               <div><dt>Ejecuciones</dt><dd>0</dd></div>
-              <div><dt>Éxito</dt><dd>100.0%</dd></div>
+              <div><dt>Éxito</dt><dd>0.0%</dd></div>
               <div><dt>Tiempo medio</dt><dd>0ms</dd></div>
             </dl>
             <ul class="agent-card__caps" aria-label="Capacidades">
@@ -275,7 +275,7 @@
             <p class="agent-card__desc">Generación de planes de acción formal y preparación de aprobaciones HITL.</p>
             <dl class="agent-card__stats">
               <div><dt>Ejecuciones</dt><dd>0</dd></div>
-              <div><dt>Éxito</dt><dd>100.0%</dd></div>
+              <div><dt>Éxito</dt><dd>0.0%</dd></div>
               <div><dt>Tiempo medio</dt><dd>0ms</dd></div>
             </dl>
             <ul class="agent-card__caps" aria-label="Capacidades">
@@ -284,20 +284,20 @@
               <li class="badge">hitl_preparation</li>
             </ul>
           </article>
-          <article class="agent-card agent-card--idle" data-agent-id="executor" role="region" aria-label="Agente Executor Agent">
+          <article class="agent-card agent-card--idle" data-agent-id="executor" role="region" aria-label="Agente Plan Recorder">
             <header class="agent-card__header">
               <span class="agent-card__icon" aria-hidden="true">⚡</span>
-              <h3 class="agent-card__name">Executor Agent</h3>
+              <h3 class="agent-card__name">Plan Recorder</h3>
               <span class="agent-card__status agent-card__status--idle" aria-live="polite">idle</span>
             </header>
-            <p class="agent-card__desc">Ejecución de tareas finales, síntesis de resultados y registro de telemetría.</p>
+            <p class="agent-card__desc">Registro de aprobación local sin ejecutar tareas externas.</p>
             <dl class="agent-card__stats">
               <div><dt>Ejecuciones</dt><dd>0</dd></div>
-              <div><dt>Éxito</dt><dd>100.0%</dd></div>
+              <div><dt>Éxito</dt><dd>0.0%</dd></div>
               <div><dt>Tiempo medio</dt><dd>0ms</dd></div>
             </dl>
             <ul class="agent-card__caps" aria-label="Capacidades">
-              <li class="badge">action_execution</li>
+              <li class="badge">approval_record</li>
               <li class="badge">artifact_generation</li>
               <li class="badge">telemetry_recording</li>
             </ul>
@@ -334,7 +334,7 @@
           </div>
           <footer class="modal-footer">
             <button type="button" class="btn btn-secondary" data-close-modal>Cancelar</button>
-            <button type="submit" class="btn btn-primary">Crear y Ejecutar</button>
+            <button type="submit" class="btn btn-primary">Crear y planificar</button>
           </footer>
         </form>
       </div>
@@ -358,7 +358,7 @@
         </div>
         <footer class="modal-footer">
           <button type="button" class="btn btn-danger" id="btnReject">❌ Rechazar</button>
-          <button type="button" class="btn btn-primary" id="btnApprove">✅ Aprobar</button>
+          <button type="button" class="btn btn-primary" id="btnApprove">✅ Aprobar plan</button>
         </footer>
       </div>
     </div>
@@ -401,6 +401,6 @@
       });
     })();
   </script>
-  <script type="module" src="./js/app.js?v=1.0.2"></script>
+  <script type="module" src="./js/app.js?v=1.1.0"></script>
 </body>
 </html>

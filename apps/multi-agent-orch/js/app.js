@@ -16,6 +16,7 @@ import { stateManager } from './stateManager.js';
 import { agents } from './agents.js';
 import { orchestrator, Orchestrator } from './orchestrator.js';
 import { UI } from './ui.js';
+import { mountPublicAssist } from './public-assist.mjs';
 
 // ============================================================================
 // ESTADO DE BOOTSTRAP
@@ -46,8 +47,8 @@ async function registerServiceWorker() {
   }
 
   try {
-    const reg = await navigator.serviceWorker.register('/sw.js', {
-      scope: '/',
+    const reg = await navigator.serviceWorker.register('./sw.js?v=1.1.0', {
+      scope: './',
       updateViaCache: 'none', // siempre ir a red para el SW
     });
 
@@ -97,21 +98,26 @@ function wireStateToUI() {
     if (workflow.status === 'completed') {
       const dur = (workflow.completedAt ? new Date(workflow.completedAt) : new Date()) - new Date(workflow.startedAt);
       UI.notify(
-        `Workflow completado en ${(dur / 1000).toFixed(1)}s (calidad ${((workflow.qualityScore || 0) * 100).toFixed(0)}%)`,
+        `Plan registrado en ${(dur / 1000).toFixed(1)}s (estructura ${((workflow.qualityScore || 0) * 100).toFixed(0)}%)`,
         'success'
       );
     } else if (workflow.status === 'failed') {
       UI.notify(`Workflow fallido: ${(workflow.errors || [])[0]?.message || 'error desconocido'}`, 'error', 0);
     }
   });
-  stateManager.subscribe('workflow:checkpoint', ({ workflow }) => {
-    UI.renderCheckpointTimeline(workflow);
+  stateManager.subscribe('workflow:checkpoint', checkpoint=>{
+    const wf=stateManager.getWorkflow(checkpoint.workflowId);if(wf)UI.renderCheckpointTimeline({...wf,checkpoints:stateManager.getCheckpointsForWorkflow(wf.workflowId)});
   });
+  stateManager.subscribe('orchestrator:node_started',({node})=>UI.updateDAGNode(node,'running'));
+  stateManager.subscribe('orchestrator:node_completed',({node})=>UI.updateDAGNode(node,'completed'));
+  stateManager.subscribe('approval:added',()=>UI.renderMetrics(stateManager.getState('workflows')));
+  stateManager.subscribe('approval:updated',()=>UI.renderMetrics(stateManager.getState('workflows')));
+  stateManager.subscribe('history:added',entry=>UI.appendLog({...entry,level:'info',source:'plan'}));
   stateManager.subscribe('workflow:log', (entry) => UI.appendLog(entry));
   stateManager.subscribe('workflow:complete', ({ workflow }) => {
     const dur = (workflow.completedAt || Date.now()) - workflow.startedAt;
     UI.notify(
-      `Workflow completado en ${(dur / 1000).toFixed(1)}s (calidad ${((workflow.qualityScore || 0) * 100).toFixed(0)}%)`,
+      `Plan registrado en ${(dur / 1000).toFixed(1)}s (estructura ${((workflow.qualityScore || 0) * 100).toFixed(0)}%)`,
       workflow.status === 'completed' ? 'success' : 'warning'
     );
   });
@@ -120,7 +126,7 @@ function wireStateToUI() {
   });
   stateManager.subscribe('orchestrator:approval_required', (approval) => {
     UI.showHITLModal(approval, (decision) => {
-      orchestrator.resolveApproval(approval.id, decision.type, decision.modifiedText || '');
+      orchestrator.resolveApproval(approval.id, decision.type, decision.reason || decision.modifiedText || '');
     });
   });
   stateManager.subscribe('ui:theme-changed', (theme) => {
@@ -196,12 +202,11 @@ function wireUIToOrchestrator() {
     const runDash = async () => {
       const q = dashInput.value.trim();
       if (!q) {
-        UI.notify('Escribe un requerimiento para el enjambre de agentes', 'warning');
+        UI.notify('Escribe un objetivo para el plan', 'warning');
         return;
       }
-      dashInput.value = '';
       try {
-        UI.notify(`Ejecutando enjambre: ${q.slice(0, 40)}...`, 'info');
+        UI.notify(`Preparando plan: ${q.slice(0, 40)}...`, 'info');
         await orchestrator.startWorkflow({ query: q });
       } catch (err) {
         UI.notify(`Error: ${err.message}`, 'error');
@@ -242,7 +247,7 @@ function wireUIToOrchestrator() {
   UI.handleResume = async (workflowId) => {
     try {
       await orchestrator.resumeWorkflow(workflowId);
-      UI.notify('Workflow reanudado', 'success', 2000);
+      UI.notify('Revisa el estado del plan y las aprobaciones pendientes.', 'info', 2000);
     } catch (err) {
       UI.notify(`No se pudo reanudar: ${err.message}`, 'error');
     }
@@ -355,10 +360,10 @@ async function init() {
         id: agent.id,
         name: agent.name,
         icon: agent.icon,
-        description: agent.name === 'Research Agent' ? 'Extracción neural de requerimientos y análisis de fuentes objetivas.' :
-                     agent.name === 'Supervisor Agent' ? 'Evaluación de calidad de respuestas, score de satisfacción y loops de iteración.' :
+        description: agent.name === 'Research Agent' ? 'Extracción local de requisitos; sin búsqueda web.' :
+                     agent.name === 'Supervisor Agent' ? 'Comprueba estructura del plan, no calidad de IA.' :
                      agent.name === 'Drafting Agent' ? 'Generación de planes de acción formal y preparación de aprobaciones HITL.' :
-                     'Ejecución de tareas finales, síntesis de resultados y registro de telemetría.',
+                     'Registro local de aprobación; sin ejecutar tareas externas.',
         capabilities: agent.capabilities,
         stats: agent.stats,
         status: 'idle'
@@ -374,10 +379,8 @@ async function init() {
     stateManager.setTheme(savedTheme);
 
     // 3. Restaurar estado persistido
-    await restoreFromPersistence();
-
-    // 3. Restaurar estado en StateManager (solo con lo que se cargó de persistence)
-    stateManager.hydrate({ workflows: stateManager.getState('workflows') });
+    await stateManager.hydrate();
+    bootstrap.workflowsRestored=stateManager.getAllWorkflows().length;
 
     // 4. Wire events
     wireStateToUI();
@@ -385,6 +388,14 @@ async function init() {
 
     // 4.1 Setup navegación entre vistas (bug fix)
     UI.setupNavigation();
+    const assistHost=document.getElementById('public-assist-host');
+    if(assistHost)mountPublicAssist(assistHost,{app:'multi-agent-orchestrator',getText:()=>document.getElementById('dashboardQueryInput').value});
+    document.getElementById('export-active-plan')?.addEventListener('click',()=>{
+      const wf=stateManager.getWorkflow(stateManager.getActiveWorkflowId());
+      if(!wf?.proposal){UI.notify('Compila un plan primero','warning');return;}
+      const detail={scope:'local_plan',goal:wf.query,proposal:wf.proposal,approval:wf.humanApproval,actionsExecuted:0};
+      const url=URL.createObjectURL(new Blob([JSON.stringify(detail,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='multi-agent-plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    });
 
     // 5. Setup de UI global (install prompt, atajos)
     UI.setupInstallPrompt();
