@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {parseDnaDraft} from './dna-draft.mjs';
+test('valid structured DNA, invalid extras, invalid restrictions refused',()=>{const v={nombre:'Agente',rol:'Revisor',mision:'Revisar texto',usuario:'Equipo',restricciones:['No ejecutar herramientas']};assert.deepEqual(parseDnaDraft(JSON.stringify(v)),v);assert.throws(()=>parseDnaDraft(JSON.stringify({...v,apiKey:'secret'})));assert.throws(()=>parseDnaDraft(JSON.stringify({...v,restricciones:'texto'})));});

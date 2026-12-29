@@ -34,6 +34,16 @@ export const SandboxPortal: React.FC = () => {
     if(generatedCode)setActiveTab('code');
   },[generatedCode,mode]);
 
+  useEffect(()=>{
+    const accept=(event:Event)=>{
+      if(useChatStore.getState().mode!=='public')return;
+      const html=(event as CustomEvent<unknown>).detail;
+      if(!isCompleteHtml(html))return;
+      setDraft(html);setRunCode('');setActiveTab('code');setStatus('Tablero personalizado desde IA pública; código local validado. Ejecuta la vista previa cuando quieras.');
+    };
+    window.addEventListener('appgen-starter-draft',accept);
+    return()=>window.removeEventListener('appgen-starter-draft',accept);
+  },[]);
   const useStarter=()=>{
     setDraft(STARTER_HTML);setRunCode(isolatedPreview(STARTER_HTML));setActiveTab('preview');setStatus('Plantilla local interactiva · sin IA ni cuota.');
   };

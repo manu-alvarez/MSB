@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Send, Code2, Sparkles, Loader2 } from 'lucide-react';
 import { useChatStore } from '../../store/chatStore';
 import { useGeminiApi } from '../../hooks/useGeminiApi';
+import { publicStarter } from '../../hooks/preview-local.mjs';
 import { mountPublicAssist } from '../../hooks/public-assist.mjs';
 import { personalSession } from '../../hooks/personalAppApi';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -18,6 +19,10 @@ export const ChatPanel: React.FC = () => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const publicRoot = useRef<HTMLDivElement>(null);
   const inputRef = useRef('');
+  const [publicIntent,setPublicIntent]=useState<'brief'|'starter'>('brief');
+  const intentRef=useRef<'brief'|'starter'>('brief');intentRef.current=publicIntent;
+  const requestedIntent=useRef<'brief'|'starter'>('brief');
+  const [publicDraftStatus,setPublicDraftStatus]=useState('');
   inputRef.current = input;
   
   const { messages, mode, setMode } = useChatStore();
@@ -32,7 +37,7 @@ export const ChatPanel: React.FC = () => {
   const { mutate: generateApp, isPending } = useGeminiApi();
   useEffect(()=>{
     if(mode!=='public'||!publicRoot.current)return;
-    return mountPublicAssist(publicRoot.current,{app:'app-generator',label:'Preparar un brief con IA pública',getText:()=>{const idea=inputRef.current.trim();if(!idea)throw Error('Describe tu idea en la entrada inferior.');return 'Ayuda a definir una app web pequeña. A partir de esta idea, devuelve un brief conciso con objetivo, interfaz, interacciones y validaciones. No generes HTML, no simules despliegue. Idea: '+idea;}});
+    return mountPublicAssist(publicRoot.current,{app:'app-generator',label:'Consultar IA pública',getText:()=>{const idea=inputRef.current.trim();if(!idea)throw Error('Describe tu idea en la entrada inferior.');requestedIntent.current=intentRef.current;setPublicDraftStatus('');if(requestedIntent.current==='starter')return 'Personaliza una plantilla interactiva de tablero de tareas. Devuelve SOLO JSON con estas claves: {"title":"…","description":"…","tasks":["tarea 1","tarea 2"]}. Título breve, descripción breve, máximo 8 tareas concretas. No HTML, código ni enlaces externos. Idea: '+idea;return 'Ayuda a definir una app web pequeña. A partir de esta idea, devuelve un brief conciso con objetivo, interfaz, interacciones y validaciones. No generes HTML, no simules despliegue. Idea: '+idea;},onResult:r=>{if(requestedIntent.current!=='starter'||intentRef.current!=='starter'||useChatStore.getState().mode!=='public')return;try{const html=publicStarter(r.text);window.dispatchEvent(new CustomEvent('appgen-starter-draft',{detail:html}));setPublicDraftStatus('Tablero local construido desde datos validados. Revísalo, edítalo y ejecútalo en el Sandbox.');}catch{setPublicDraftStatus('La salida no cumple el contrato del tablero. No se generó ni ejecutó código.');}}});
   },[mode]);
 
   const handleSend = () => {
@@ -76,7 +81,7 @@ export const ChatPanel: React.FC = () => {
               </select>
             </label>
             <label className="flex items-start gap-2"><input type="checkbox" checked={personalConsent} disabled={isPending || (mode === 'personal' && !personalAvailable)} onChange={(e) => setPersonalConsent(e.target.checked)} /> {mode === 'personal' ? 'Autorizo enviar mis indicaciones e historial de esta conversación personal a dl.new. No se enviará al proveedor público.' : 'Autorizo enviar las indicaciones y el historial de esta conversación pública a OpenRouter y sus proveedores gratuitos. Configura primero tu clave en Ajustes; no incluyas datos privados.'}</label>
-            {mode === 'public' && <details className="appgen-public-card"><summary>IA pública Free · preparar la idea</summary><p>Sin clave: obtén un brief breve. Para generar HTML completo usa OpenRouter Free con tu clave, o la plantilla local del Sandbox.</p><div ref={publicRoot}/></details>}
+            {mode === 'public' && <details className="appgen-public-card"><summary>IA pública Free · preparar la idea</summary><p>Sin clave: prepara un brief o personaliza un tablero interactivo real. Para apps arbitrarias usa OpenRouter Free con tu clave.</p><label>Resultado <select value={publicIntent} onChange={e=>{setPublicIntent(e.target.value==='starter'?'starter':'brief');setPublicDraftStatus('');}} className="bg-black rounded p-2"><option value="brief">Brief de app</option><option value="starter">Tablero funcional editable</option></select></label><div ref={publicRoot}/><p role="status">{publicDraftStatus}</p></details>}
             {mode === 'personal' && <a className="underline" href="/MSB/apps/personal-ai/" target="_blank" rel="noopener noreferrer">Gestionar acceso personal</a>}
           </div>
         )}

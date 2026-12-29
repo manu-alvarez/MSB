@@ -10,3 +10,11 @@ export function isolatedPreview(html){
  const policy='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src \'none\'; frame-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'; navigate-to \'none\'">';
  return '<!doctype html>'+policy+html.replace(/^\s*<!doctype html[^>]*>/i,'');
 }
+const escapeHtml=value=>value.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function publicStarter(text){
+ if(typeof text!=='string'||text.length>16000)throw Error('Respuesta inválida.');
+ const raw=text.trim().match(/^```json\s*([\s\S]+?)\s*```$/i)?.[1]??text.trim(),d=JSON.parse(raw);
+ if(!d||typeof d!=='object'||Array.isArray(d)||Object.keys(d).length!==3||typeof d.title!=='string'||!d.title.trim()||d.title.length>80||typeof d.description!=='string'||!d.description.trim()||d.description.length>220||!Array.isArray(d.tasks)||d.tasks.length>8||d.tasks.some(t=>typeof t!=='string'||!t.trim()||t.length>120))throw Error('La salida no cumple el contrato del tablero.');
+ const tasks=JSON.stringify(d.tasks.map(text=>({text,done:false}))).replace(/</g,'\\u003c');
+ return STARTER_HTML.replace('<title>Mi tablero</title>',()=>'<title>'+escapeHtml(d.title)+'</title>').replace('<h1>Mi tablero</h1>',()=>'<h1>'+escapeHtml(d.title)+'</h1>').replace('Ejemplo local: añade, completa y elimina tareas. Los datos no persisten al recargar la vista previa.',()=>escapeHtml(d.description)+' · Datos en memoria durante la vista previa.').replace('let tasks=[];',()=> 'let tasks='+tasks+';').replace("input.value='';render()});})();","input.value='';render()});render();})();");
+}

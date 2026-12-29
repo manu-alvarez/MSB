@@ -94,3 +94,5 @@ Prueba sin red ni inferencia: `node --test apps/uiep/guided-core.test.mjs`.
 
 ### Revisión pública Free opcional
 El Studio principal mantiene `connect-src none`. Desde la versión registrada puedes copiar el JSON y abrir `assist.html` como página independiente. Pega solo un contrato no sensible; el envío requiere status habilitado, consentimiento y Turnstile. La respuesta es una explicación textual de diseño, no ejecuta recursos, ni modifica ni valida el contrato. Dive BYOK permanece intacto.
+
+La página independiente de revisión también permite proponer un borrador Agent o ToolCollection. La salida JSON estricta se transforma mediante el editor guiado y se valida con el motor P14 real. Copia/descarga de la entrada y del contrato validado son opcionales; no se ejecuta ni modifica automáticamente el Studio.

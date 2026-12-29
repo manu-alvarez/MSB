@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {parseAgentDraft} from './agent-draft.mjs';
+test('valid draft and reject incompatible response or keys',()=>{const v={name:'Agente',description:'Revisión',systemPrompt:'Revisa texto',instructions:'No conectes herramientas'};assert.deepEqual(parseAgentDraft(JSON.stringify(v)),v);assert.throws(()=>parseAgentDraft(JSON.stringify({...v,tools:[]})));assert.throws(()=>parseAgentDraft('No es JSON'));});

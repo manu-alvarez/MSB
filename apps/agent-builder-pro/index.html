@@ -1518,6 +1518,7 @@ Debes siempre..." oninput="updatePreview(); updateCharCount()"></textarea>
               <button type="button" class="btn btn-primary" id="agent-test-run" onclick="runAgentTest()">Enviar prueba IA</button>
               <div id="builder-public" class="public-assist-box"></div><pre id="agent-test-output" class="prompt-preview" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></div>
             </section>
+            <details class="preview-container"><summary style="padding:12px;cursor:pointer;font-weight:700">Crear configuración con IA pública</summary><div class="preview-body"><p>Genera nombre, descripción e instrucciones como borrador JSON. No conecta herramientas ni cambia claves, memoria o personalidad.</p><label for="agent-draft-goal">Objetivo del agente</label><textarea id="agent-draft-goal" class="form-input" rows="3" maxlength="1600" placeholder="Describe qué debe resolver"></textarea><div id="agent-draft-public" class="public-assist-box"></div><p id="agent-draft-status" role="status"></p><pre id="agent-draft-preview" class="prompt-preview" hidden></pre><button type="button" class="btn btn-primary" id="agent-draft-apply" disabled>Aplicar borrador al editor</button></div></details>
             <!-- LLM Connection -->
             <div class="llm-section">
                 <div class="llm-header">
@@ -2865,6 +2866,9 @@ MEJORAS:
         // ============================================
         
         document.addEventListener('DOMContentLoaded', () => {
+            let ideaDraft=null;
+            Promise.all([import('./public-assist.mjs'),import('./agent-draft.mjs')]).then(([{mountPublicAssist},{parseAgentDraft}])=>mountPublicAssist(document.getElementById('agent-draft-public'),{app:'agent-builder-pro',label:'Generar borrador de agente',getText:()=>{ideaDraft=null;document.getElementById('agent-draft-apply').disabled=true;document.getElementById('agent-draft-preview').hidden=true;const goal=document.getElementById('agent-draft-goal').value.trim();if(!goal)throw Error('Describe el objetivo del agente.');return 'Devuelve SOLO un objeto JSON estricto con estas claves de texto: {"name":"…","description":"…","systemPrompt":"…","instructions":"…"}. Incluye objetivos, límites y criterios de aceptación realistas. No afirmes conexión de herramientas, memoria, RAG o ejecución. Objetivo: '+goal;},onResult:r=>{try{ideaDraft=parseAgentDraft(r.text);document.getElementById('agent-draft-preview').textContent=JSON.stringify(ideaDraft,null,2);document.getElementById('agent-draft-preview').hidden=false;document.getElementById('agent-draft-status').textContent='Borrador válido; revisa antes de aplicar.';document.getElementById('agent-draft-apply').disabled=false;}catch(e){document.getElementById('agent-draft-status').textContent='Salida no compatible; no se modificó el agente.';}}})).catch(()=>{document.getElementById('agent-draft-public').textContent='IA pública no disponible; conserva la edición manual y BYOK.';});
+            document.getElementById('agent-draft-apply').onclick=()=>{if(!ideaDraft)return;for(const [k,id] of Object.entries({name:'agentName',description:'agentDescription',systemPrompt:'systemPrompt',instructions:'instructions'}))document.getElementById(id).value=ideaDraft[k];updatePreview();updateCharCount();updateStats();document.getElementById('agent-draft-status').textContent='Borrador aplicado. Herramientas, memoria, RAG y conexión conservados.';};
             selectProvider('openrouter');
             updatePreview();
             updateStats();
