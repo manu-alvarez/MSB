@@ -21,7 +21,8 @@ with tempfile.TemporaryDirectory() as d:
     if t=='source-project':page.locator('#target').select_option(target)
     page.locator('#preset').click()
     data=json.loads(page.locator('#draft').input_value())
-    if change:change(data);page.locator('#draft').fill(json.dumps(data))
+    if change:
+      change(data);page.locator('#advanced-editor').evaluate('(el) => { el.open = true; }');page.locator('#draft').fill(json.dumps(data))
     page.locator('#validate').click();expect(page.locator('#generate')).to_be_enabled()
     page.locator('#generate').click();expect(page.locator('#download')).to_be_enabled()
     with page.expect_download() as ev:page.locator('#download').click()
