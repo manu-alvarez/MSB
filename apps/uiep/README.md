@@ -91,3 +91,6 @@ En Ingeniería, sigue Agente → Herramientas → Flujo → Composición. Los tr
 En Mis artefactos, el respaldo local es voluntario, solo para contratos guiados y composición; no guarda borradores, credenciales, herramientas conectadas ni sesiones. Declara que no contiene datos sensibles antes de guardar. Recupera en una pestaña sin contratos; el motor reconstruye y valida los documentos y referencias, sin sobrescribir sesiones abiertas. Puedes borrar el respaldo sin afectar los artefactos abiertos. Conserva los ZIP como respaldo independiente del navegador.
 
 Prueba sin red ni inferencia: `node --test apps/uiep/guided-core.test.mjs`.
+
+### Revisión pública Free opcional
+El Studio principal mantiene `connect-src none`. Desde la versión registrada puedes copiar el JSON y abrir `assist.html` como página independiente. Pega solo un contrato no sensible; el envío requiere status habilitado, consentimiento y Turnstile. La respuesta es una explicación textual de diseño, no ejecuta recursos, ni modifica ni valida el contrato. Dive BYOK permanece intacto.
