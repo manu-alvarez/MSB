@@ -1,0 +1,26 @@
+{
+  "name": "promptforge",
+  "private": true,
+  "version": "1.0.0",
+  "description": "PromptForge Studio — Compilador cognitivo de prompts de grado de producción (PWA offline-first + servidor multi-proveedor)",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm run build -w @pgen/core && npm run build -w @pgen/server && npm run build -w @pgen/web",
+    "dev:web": "npm run dev -w @pgen/web",
+    "dev:server": "npm run build -w @pgen/core && npm run dev -w @pgen/server",
+    "test": "npm run test -w @pgen/core",
+    "typecheck": "npm run typecheck -w @pgen/core && npm run typecheck -w @pgen/server && npm run typecheck -w @pgen/web",
+    "start": "npm run start -w @pgen/server",
+    "start:macos": "bash scripts/macos/start.sh",
+    "stop:macos": "bash scripts/macos/stop.sh",
+    "install:macos-service": "bash scripts/macos/install-launchagent.sh",
+    "icons": "node scripts/gen-icons.mjs"
+  }
+}

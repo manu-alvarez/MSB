@@ -21,7 +21,7 @@ const SELECTORS = {
   agentGrid: '#agentsGrid',
   workflowList: '#workflowList',
   logStream: '#logs',
-  metricsPanel: '#dagContainer', // el panel de métricas usa el contenedor del DAG
+  metricsPanel: '#dagMetrics', // el panel de métricas usa el contenedor del DAG
   queryInput: '#query-input',
   humanApprovalModal: '#approvalModal',
   notificationStack: '#toastContainer',
@@ -64,8 +64,8 @@ function el(tag, attrs = {}, ...children) {
     else if (v != null) node.setAttribute(k, v);
   });
   children.flat().forEach((c) => {
-    if (c == null) return;
-    node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    if (c == null || typeof c === 'boolean') return;
+    node.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
   });
   return node;
 }
@@ -228,7 +228,7 @@ function renderWorkflowList(workflows) {
         { className: 'workflow-item__footer' },
         el('span', { className: 'badge' }, wf.workflowType),
         el('span', { className: 'badge' }, `Iter ${wf.iteration || 0}/${wf.maxIterations}`),
-        wf.status === 'paused' &&
+        wf.status === 'paused' && !Object.values(window.stateManager?.getState('approvals')||{}).some(a=>a.workflowId===wf.workflowId&&a.status==='pending') &&
           el(
             'button',
             {
@@ -330,7 +330,7 @@ function renderMetrics(workflows) {
   );
   panel.appendChild(
     el('div', { className: 'metric' },
-      el('span', { className: 'metric__label' }, 'Calidad media'),
+      el('span', { className: 'metric__label' }, 'Estructura validada'),
       el('span', { className: 'metric__value' }, `${(avgQuality * 100).toFixed(0)}%`)
     )
   );
@@ -342,10 +342,10 @@ function renderMetrics(workflows) {
   const statCheckpoints = document.querySelector('#statCheckpoints');
   if (statWorkflows) statWorkflows.textContent = String(all.filter((w) => w.status === 'running').length);
   if (statCompleted) statCompleted.textContent = String(completed.length);
-  if (statApprovals) statApprovals.textContent = '0';
+  if (statApprovals) statApprovals.textContent = String(Object.values(window.stateManager?.getState('approvals')||{}).filter(a=>a.status==='pending').length);
   if (statCheckpoints)
     statCheckpoints.textContent = String(
-      all.reduce((sum, w) => sum + (w.checkpoints?.length || 0), 0)
+      Object.keys(window.stateManager?.getState('checkpoints')||{}).length
     );
 }
 
@@ -411,7 +411,7 @@ function showHITLModal(approval, onDecision) {
   const rejectBtn = modal.querySelector('#btnReject');
 
   // Poblar con datos del approval/workflow
-  if (proposalEl) proposalEl.textContent = approval.proposal?.text || approval.proposal || '(sin propuesta)';
+  if (proposalEl) proposalEl.textContent = approval.proposal ? [approval.proposal.title,approval.proposal.description,...(approval.proposal.actions||[]).map((a,i)=>`${i+1}. ${a}`),'Aprobar solo registra el plan, no ejecuta acciones externas.'].join('\n') : '(sin propuesta)';
   if (agentEl) agentEl.textContent = approval.type || 'Drafting';
   if (reasonEl) reasonEl.value = '';
 
@@ -428,33 +428,28 @@ function showHITLModal(approval, onDecision) {
     modal.classList.remove('modal--active');
     modal.setAttribute('hidden', '');
     modal.hidden = true;
+    document.removeEventListener('keydown', escHandler);
   };
 
   // Botón aprobar
   if (approveBtn) {
     approveBtn.onclick = null; // reset
-    approveBtn.addEventListener('click', () => {
-      cleanup();
-      onDecision({ type: 'approved', reason: reasonEl?.value || '' });
-    }, { once: true });
+    approveBtn.onclick=()=>{cleanup();onDecision({type:'approved',reason:reasonEl?.value||''});};
   }
 
   // Botón rechazar
   if (rejectBtn) {
     rejectBtn.onclick = null;
-    rejectBtn.addEventListener('click', () => {
-      cleanup();
-      onDecision({ type: 'rejected', reason: reasonEl?.value || '' });
-    }, { once: true });
+    rejectBtn.onclick=()=>{cleanup();onDecision({type:'rejected',reason:reasonEl?.value||''});};
   }
 
   // Cerrar con backdrop
   modal.querySelectorAll('[data-close-modal]').forEach((el) => {
     el.onclick = null;
-    el.addEventListener('click', () => {
+    el.onclick = () => {
       cleanup();
       onDecision({ type: 'rejected', reason: 'cancelado por usuario' });
-    }, { once: true });
+    };
   });
 
   // Cerrar con Escape

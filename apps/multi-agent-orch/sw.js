@@ -6,7 +6,7 @@
  *  - Network-first con timeout: API calls
  */
 
-const SW_VERSION = 'orchestrator-v1.0.2';
+const SW_VERSION = 'orchestrator-v1.1.0';
 const CACHE_STATIC = `${SW_VERSION}-static`;
 const CACHE_RUNTIME = `${SW_VERSION}-runtime`;
 
@@ -18,6 +18,7 @@ const PRECACHE_URLS = [
   './js/app.js',
   './js/orchestrator.js',
   './js/agents.js',
+  './js/public-assist.mjs',
   './js/persistence.js',
   './js/stateManager.js',
   './js/ui.js',
@@ -49,7 +50,7 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((cacheNames) => Promise.all(
         cacheNames
-          .filter((name) => !name.startsWith(SW_VERSION))
+          .filter((name) => name.startsWith('orchestrator-v') && !name.startsWith(SW_VERSION))
           .map((name) => {
             console.log(`[SW] Deleting old cache: ${name}`);
             return caches.delete(name);
@@ -67,7 +68,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
 
   // Solo manejar GET
-  if (request.method !== 'GET') return;
+  if (request.method !== 'GET' || url.origin!==self.location.origin || !url.href.startsWith(self.registration.scope)) return;
 
   // No interceptar chrome-extension, devtools, etc.
   if (!url.protocol.startsWith('http')) return;

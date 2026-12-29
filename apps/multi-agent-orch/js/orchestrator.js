@@ -94,7 +94,7 @@ export class Orchestrator {
    */
   resumeWorkflow(workflowId) {
     const wf = stateManager.getWorkflow(workflowId);
-    if (!wf || wf.status !== 'paused') return;
+    if (!wf || wf.status !== 'paused' || [...this.hitlWaiters.keys()].some(id=>stateManager._state.approvals.get(id)?.workflowId===workflowId)) return;
     stateManager.updateWorkflow(workflowId, { status: 'running' });
     stateManager.addHistory({
       type: 'workflow_resumed',
@@ -170,6 +170,7 @@ export class Orchestrator {
   resolveApproval(approvalId, decision, reason = '') {
     const approval = stateManager._state.approvals.get(approvalId);
     if (!approval) throw new Error(`Approval ${approvalId} not found`);
+    if (approval.status !== 'pending') return approval;
 
     const updated = stateManager.updateApproval(approvalId, {
       status: decision === 'approved' ? 'approved' : 'rejected',
@@ -181,6 +182,7 @@ export class Orchestrator {
     const workflow = stateManager.getWorkflow(approval.workflowId);
     if (workflow) {
       stateManager.updateWorkflow(approval.workflowId, {
+        status: decision === 'approved' ? 'running' : 'failed',
         humanApproval: {
           decision,
           reason,
@@ -234,7 +236,7 @@ export class Orchestrator {
         stateManager.addHistory({
           type: 'workflow_completed',
           workflowId: workflow.workflowId,
-          message: 'Workflow completado con éxito'
+          message: 'Plan aprobado y registrado localmente; sin ejecución externa'
         });
         this.running.delete(workflow.workflowId);
         break;
@@ -282,9 +284,9 @@ export class Orchestrator {
       const agent = getAgent(nextNode);
       if (agent) {
         stateManager.updateAgentStats(nextNode, {
-          executions: (agent.stats.executions || 0) + 1,
-          successes: (agent.stats.successes || 0) + 1,
-          totalTime: (agent.stats.totalTime || 0) + (result.durationMs || 0)
+          executions: agent.stats.executions || 0,
+          successes: agent.stats.successes || 0,
+          totalTime: agent.stats.totalTime || 0
         });
       }
 
@@ -327,7 +329,7 @@ export class Orchestrator {
       id: crypto.randomUUID(),
       workflowId: workflow.workflowId,
       workflowName: workflow.query?.slice(0, 50) || workflow.workflowId,
-      type: 'executor_proceed',
+      type: 'approve_local_plan',
       proposal: workflow.proposal,
       status: 'pending',
       createdAt: new Date().toISOString()

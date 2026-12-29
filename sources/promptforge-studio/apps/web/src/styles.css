@@ -1,0 +1,112 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 5 10 20; /* Deep indigo */
+    --foreground: 240 245 255;
+    --surface: 15 25 40;
+    --surface-highlight: 25 40 60;
+    --primary: 0 150 255; /* Electric Blue */
+    --secondary: 0 255 200; /* Turquoise */
+    --accent: 200 210 220; /* Silver / Platinum */
+    --primary-foreground: 255 255 255;
+    --border: 0 150 255;
+    --danger: 255 50 100;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased overflow-x-hidden;
+    /* Cinematic Background: Deep dark space with a vignette and subtle animated grid */
+    background: radial-gradient(circle at center, transparent 0%, #000 100%),
+                linear-gradient(rgba(0, 150, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 150, 255, 0.05) 1px, transparent 1px);
+    background-size: 100% 100%, 40px 40px, 40px 40px;
+    background-color: #02050a;
+    background-attachment: fixed;
+    text-shadow: 0 0 2px rgba(255,255,255,0.1); /* Very subtle text shadow */
+  }
+
+  /* Custom scrollbar for webkit - Neon style */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: rgba(0,0,0,0.8);
+    border-left: 1px solid rgba(0, 150, 255, 0.2);
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-primary rounded-full;
+    box-shadow: 0 0 10px rgb(var(--primary));
+  }
+}
+
+@layer components {
+  /* Ghost & Cinematic Glass Panel */
+  .glass-panel {
+    @apply bg-black/40 backdrop-blur-3xl border border-primary/40 rounded-3xl relative overflow-hidden;
+    box-shadow: 
+      0 0 30px -5px rgba(0, 150, 255, 0.3),
+      inset 0 0 20px rgba(0, 150, 255, 0.1);
+  }
+  
+  .glass-panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(135deg, rgba(0,255,200,0.1) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  
+  .glass-panel > * {
+    position: relative;
+    z-index: 1;
+  }
+  
+  .glass-panel-hover {
+    @apply transition-all duration-500 hover:border-secondary/80;
+    box-shadow: 
+      0 0 40px 0px rgba(0, 255, 200, 0.4),
+      inset 0 0 30px rgba(0, 255, 200, 0.2);
+  }
+
+  /* Neon Text - Adjusted for absolute legibility */
+  .neon-text {
+    text-shadow: 
+      0 0 5px rgba(var(--primary), 0.6),
+      0 0 15px rgba(var(--primary), 0.4);
+  }
+
+  .neon-text-secondary {
+    text-shadow: 
+      0 0 5px rgba(var(--secondary), 0.6),
+      0 0 15px rgba(var(--secondary), 0.4);
+  }
+
+  /* Floating animation classes */
+  .animate-float-slow {
+    animation: float 6s ease-in-out infinite;
+  }
+  .animate-float-fast {
+    animation: float 3s ease-in-out infinite;
+  }
+  .animate-pulse-glow {
+    animation: pulse-glow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+}
+
+@keyframes float {
+  0% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-15px) rotate(1deg); }
+  100% { transform: translateY(0px) rotate(0deg); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 1; filter: drop-shadow(0 0 15px rgb(var(--primary))); }
+  50% { opacity: .5; filter: drop-shadow(0 0 30px rgb(var(--secondary))); }
+}
+
+.msb-public-assist {border:1px solid rgb(var(--primary)/.3);border-radius:12px;padding:12px;font-size:13px;background:rgba(0,0,0,.4)}.msb-public-assist summary{cursor:pointer;color:rgb(var(--secondary));font-weight:700}.msb-public-assist p,.msb-public-assist label{display:block;color:rgb(var(--foreground)/.8);margin:8px 0}.msb-public-assist textarea,.msb-public-assist pre{display:block;width:100%;padding:10px;border:1px solid rgb(var(--primary)/.4);border-radius:8px;background:rgba(0,0,0,.6);color:rgb(var(--foreground));box-sizing:border-box}.msb-public-assist button{background:rgb(var(--primary)/.15);border:1px solid rgb(var(--primary)/.6);color:rgb(var(--foreground));border-radius:8px;padding:10px 14px;margin:6px 0}.msb-public-assist button:disabled{opacity:.5}.msb-public-assist [hidden]{display:none!important}
