@@ -1510,6 +1510,14 @@ Debes siempre..." oninput="updatePreview(); updateCharCount()"></textarea>
                 </div>
             </div>
 
+            <section id="agent-test-panel" class="preview-container" hidden style="margin-top:1rem">
+              <div class="preview-header"><h3 class="preview-title">🧪 Laboratorio de prueba</h3></div>
+              <div class="preview-body"><p>Comprueba el contrato localmente. Con una conexión válida, prueba una respuesta de texto del agente. Las herramientas, memoria y RAG son declaraciones; no se ejecutan.</p>
+              <label for="agent-test-input">Mensaje de prueba (no datos personales)</label><textarea id="agent-test-input" class="form-input" rows="4" maxlength="4000" placeholder="¿Cómo abordarías una tarea de ejemplo?"></textarea>
+              <button type="button" class="btn btn-secondary" onclick="checkAgentLocal()">Validar configuración local</button>
+              <button type="button" class="btn btn-primary" id="agent-test-run" onclick="runAgentTest()">Enviar prueba IA</button>
+              <pre id="agent-test-output" class="prompt-preview" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></div>
+            </section>
             <!-- LLM Connection -->
             <div class="llm-section">
                 <div class="llm-header">
@@ -1870,6 +1878,7 @@ Debes siempre..." oninput="updatePreview(); updateCharCount()"></textarea>
         });
 
         // Toast Notifications
+        const escHtml = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         function showToast(title, message, type = 'info') {
             const container = document.getElementById('toastContainer');
             const toast = document.createElement('div');
@@ -1885,8 +1894,8 @@ Debes siempre..." oninput="updatePreview(); updateCharCount()"></textarea>
             toast.innerHTML = `
                 <div class="toast-icon">${icons[type]}</div>
                 <div class="toast-content">
-                    <div class="toast-title">${title}</div>
-                    <div class="toast-message">${message}</div>
+                    <div class="toast-title">${escHtml(title)}</div>
+                    <div class="toast-message">${escHtml(message)}</div>
                 </div>
             `;
             
@@ -1972,14 +1981,14 @@ Debes siempre..." oninput="updatePreview(); updateCharCount()"></textarea>
             
             container.innerHTML = state.tools.map(tool => `
                 <div class="tool-item fade-in">
-                    <div class="tool-icon">${tool.icon}</div>
+                    <div class="tool-icon">${escHtml(tool.icon)}</div>
                     <div class="tool-content">
-                        <div class="tool-name">${tool.name}</div>
-                        <div class="tool-desc">${tool.description || 'Sin descripción'}</div>
-                        ${tool.params ? `<div class="tool-params">${tool.params}</div>` : ''}
+                        <div class="tool-name">${escHtml(tool.name)}</div>
+                        <div class="tool-desc">${escHtml(tool.description || 'Sin descripción')}</div>
+                        ${tool.params ? `<div class="tool-params">${escHtml(tool.params)}</div>` : ''}
                     </div>
                     <div class="tool-actions">
-                        <button class="btn btn-ghost btn-icon" onclick="removeTool(${tool.id})" title="Eliminar">
+                        <button class="btn btn-ghost btn-icon" onclick="removeTool(${Number.isSafeInteger(tool.id)?tool.id:0})" title="Eliminar">
                             <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
                             </svg>
@@ -2091,14 +2100,14 @@ Debes siempre..." oninput="updatePreview(); updateCharCount()"></textarea>
             
             container.innerHTML = state.ragSources.map(source => `
                 <div class="tool-item fade-in">
-                    <div class="tool-icon">${source.icon}</div>
+                    <div class="tool-icon">${escHtml(source.icon)}</div>
                     <div class="tool-content">
-                        <div class="tool-name">${source.name}</div>
-                        <div class="tool-desc">${source.description || `Tipo: ${source.type.toUpperCase()}`}</div>
-                        ${source.url ? `<div class="tool-params">${source.url.substring(0, 50)}...</div>` : ''}
+                        <div class="tool-name">${escHtml(source.name)}</div>
+                        <div class="tool-desc">${escHtml(source.description || `Tipo: ${String(source.type).toUpperCase()}`)}</div>
+                        ${source.url ? `<div class="tool-params">${escHtml(source.url.substring(0, 50))}...</div>` : ''}
                     </div>
                     <div class="tool-actions">
-                        <button class="btn btn-ghost btn-icon" onclick="removeRagSource(${source.id})" title="Eliminar">
+                        <button class="btn btn-ghost btn-icon" onclick="removeRagSource(${Number.isSafeInteger(source.id)?source.id:0})" title="Eliminar">
                             <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
                             </svg>
@@ -2170,12 +2179,8 @@ Debes siempre..." oninput="updatePreview(); updateCharCount()"></textarea>
 
         function renderMemoryTags() {
             const container = document.getElementById('memoryTags');
-            container.innerHTML = state.memories.tags.map(tag => `
-                <span class="tag">
-                    ${tag}
-                    <button class="tag-remove" onclick="removeTag('${tag}')">✕</button>
-                </span>
-            `).join('');
+            container.replaceChildren();
+            for(const tag of state.memories.tags){const item=document.createElement('span');item.className='tag';item.append(document.createTextNode(tag));const button=document.createElement('button');button.className='tag-remove';button.type='button';button.textContent='✕';button.setAttribute('aria-label','Eliminar etiqueta');button.addEventListener('click',()=>removeTag(tag));item.append(button);container.append(item);}
             
             document.getElementById('memoryBadge').textContent = state.memories.tags.length;
         }
@@ -2336,14 +2341,14 @@ Debes siempre..." oninput="updatePreview(); updateCharCount()"></textarea>
         function handleFileImport(event) {
             const file = event.target.files[0];
             if (!file) return;
-            
+            if(file.size>500000){showToast('Error','Archivo demasiado grande','error');return;}
             const reader = new FileReader();
             reader.onload = (e) => {
                 try {
                     const content = e.target.result;
                     
                     if (file.name.endsWith('.json')) {
-                        const config = JSON.parse(content);
+                        const config = cleanImportedConfig(JSON.parse(content));
                         loadConfig(config);
                         showToast('Importado', 'Configuración importada correctamente', 'success');
                     } else if (file.name.endsWith('.md')) {
@@ -2371,6 +2376,17 @@ Debes siempre..." oninput="updatePreview(); updateCharCount()"></textarea>
             };
         }
 
+        function cleanImportedConfig(value){
+            if(!value||typeof value!=='object'||!value.agent||typeof value.agent!=='object')throw Error('Configuración inválida.');
+            const str=(v,max=12000)=>{if(typeof v!=='string'||v.length>max)throw Error('Campo no válido.');return v;};
+            const p=value.agent.personality||{},agent={name:str(value.agent.name??'',250),description:str(value.agent.description??''),systemPrompt:str(value.agent.systemPrompt??''),instructions:str(value.agent.instructions??''),personality:{}};
+            for(const k of ['formality','creativity','empathy','detail','proactivity']){const v=p[k]??50;if(!Number.isFinite(v)||v<0||v>100)throw Error('Valor de personalidad inválido.');agent.personality[k]=v;}
+            for(const k of ['voiceTone','language'])agent.personality[k]=str(p[k]??(k==='language'?'auto':'neutral'),80);
+            const items=(arr,kind)=>{if(!Array.isArray(arr)||arr.length>100)throw Error('Lista inválida.');return arr.map((x,i)=>{if(!x||typeof x!=='object')throw Error('Elemento inválido.');const o={id:Date.now()+i,name:str(x.name,250),description:str(x.description??'',2000),icon:str(x.icon??(kind==='tool'?'🛠️':'📚'),80)};if(kind==='tool'){o.params=str(x.params??'',4000);o.type=str(x.type??'custom',80);}else{o.type=str(x.type??'document',80);o.url=str(x.url??'',4000);}return o;});};
+            const m=value.memories??{},tags=m.tags??[];if(!Array.isArray(tags)||tags.length>100)throw Error('Etiquetas inválidas.');
+            const memories={longTerm:m.longTerm===true,conversation:m.conversation!==false,session:m.session!==false,type:str(m.type??'none',80),tags:tags.map(x=>str(x,200)),context:str(m.context??'')};
+            return {agent,tools:items(value.tools??[],'tool'),ragSources:items(value.ragSources??[],'rag'),memories};
+        }
         function loadConfig(config) {
             if (config.agent) {
                 state.agent = { ...state.agent, ...config.agent };
@@ -2807,7 +2823,7 @@ MEJORAS:
             const result = await callLlm(messages);
             
             if (result) {
-                showToast('Validación completada', result.substring(0, 50) + '...', 'info');
+                document.getElementById('agent-test-panel').hidden=false;document.getElementById('agent-test-output').textContent='Revisión IA del prompt\n\n'+result;showToast('Validación completada','Consulta el informe completo en el laboratorio de prueba','success');
             }
             
             btn.disabled = false;
@@ -2816,7 +2832,30 @@ MEJORAS:
         }
 
         function testAgent() {
-            showToast('Próximamente', 'La prueba de agente estará disponible pronto', 'info');
+            const panel=document.getElementById('agent-test-panel');panel.hidden=false;
+            checkAgentLocal();panel.scrollIntoView({block:'nearest',behavior:'smooth'});
+            document.getElementById('agent-test-input').focus();
+        }
+        function checkAgentLocal() {
+            updatePreview();const missing=[];
+            if(!state.agent.name.trim())missing.push('Nombre');
+            if(!state.agent.systemPrompt.trim())missing.push('Prompt de sistema');
+            const duplicate=(items)=>new Set(items.map(x=>String(x.name).trim().toLowerCase())).size!==items.length;
+            if(duplicate(state.tools))missing.push('Nombres únicos de herramientas');
+            if(duplicate(state.ragSources))missing.push('Nombres únicos de fuentes');
+            const text=missing.length?'Falta revisar: '+missing.join(', '):'Contrato básico válido para una prueba textual. '+state.tools.length+' herramientas declaradas · '+state.ragSources.length+' fuentes declaradas.';
+            document.getElementById('agent-test-output').textContent=text+'\nConexión IA: '+(state.llm.connected?'verificada; requiere acción explícita':'no verificada; usa Conexión LLM');
+            return missing.length===0;
+        }
+        async function runAgentTest(){
+            if(!checkAgentLocal())return;
+            const input=document.getElementById('agent-test-input').value.trim(),out=document.getElementById('agent-test-output'),btn=document.getElementById('agent-test-run');
+            if(!input){out.textContent='Introduce un mensaje de prueba.';return;}
+            if(!state.llm.connected){out.textContent='Comprueba una conexión permitida primero. No se simulará una respuesta.';return;}
+            btn.disabled=true;out.textContent='Esperando una respuesta real…';
+            try{const response=await callLlm([{role:'user',content:input}],document.getElementById('promptPreview').textContent+'\nPrueba textual: no se dispone de herramientas, memoria remota o RAG. No finjas resultados de acciones.');
+             out.textContent=response?'Respuesta textual · '+state.llm.model+'\n\n'+response:'No se recibió una respuesta. Comprueba conexión, consentimiento o cuota.';}
+            finally{btn.disabled=false;}
         }
 
         // ============================================

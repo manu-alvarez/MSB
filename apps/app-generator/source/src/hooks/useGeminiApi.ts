@@ -8,8 +8,8 @@ Tu única misión es crear aplicaciones web 100% funcionales, interactivas y aso
 REGLAS ESTRICTAS:
 1. Devuelve ÚNICAMENTE un único bloque de código markdown de HTML (\`\`\`html ... \`\`\`). No añadas explicaciones, saludos ni comentarios fuera del bloque.
 2. El HTML debe contener todo: <style> embebido y <script> embebido.
-3. Utiliza CDN de TailwindCSS (<script src="https://cdn.tailwindcss.com"></script>) de forma nativa.
-4. Utiliza iconos de FontAwesome o lucide si es necesario.
+3. Implementa el diseño con CSS nativo embebido; no dependas de CDNs, redes, iconos externos o librerías externas.
+4. Utiliza iconos SVG inline o texto si es necesario. No solicites credenciales ni datos del navegador padre.
 5. Haz que el diseño sea "Glassmorphism", Premium, con Modo Oscuro de lujo y microinteracciones suaves y neón.
 6. El código debe ser 100% capaz de ejecutarse dentro de un Iframe sin dependencias de bundlers locales. Escribe Javascript dentro de <script>.`;
 
@@ -18,6 +18,7 @@ type Prompt = string | { prompt: string; consent: boolean };
 export const useGeminiApi = () => {
   const { addMessage } = useChatStore();
   return useMutation({
+    mutationKey:['app-generator'],
     mutationFn: async (request: Prompt) => {
       const state = useChatStore.getState();
       const history = state.messages.slice(0, -1).map(({role, content}) => ({role, content}));
