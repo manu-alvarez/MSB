@@ -1,5 +1,5 @@
-const CACHE = 'msbross-ai-v3';
-const ASSETS = ['./', 'index.html', 'app.js?v=13', 'styles.css', 'manifest.json'];
+const CACHE = 'msbross-ai-v5';
+const ASSETS = ['./', 'index.html', 'app.js?v=15', 'public-chat-client.mjs', 'styles.css', 'manifest.json'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });

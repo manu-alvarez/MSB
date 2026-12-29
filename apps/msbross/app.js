@@ -7,6 +7,12 @@ class MSBrOSsAI {
     this.backendReady = false;
     this.personal = null;
     this.personalModel = 'personal/deepseek';
+    this.publicModel = 'public/llama-3.3';
+    this.publicConnection = null;
+    this.publicClient = null;
+    this.publicToken = '';
+    this.publicWidget = null;
+    this.selectionVersion = 0;
     this.conversations = {};
     this.currentConvId = null;
     this.isLoading = false;
@@ -49,8 +55,8 @@ class MSBrOSsAI {
     this.el.input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.sendMessage(); }
     });
-    this.el.newChatBtn.addEventListener('click', () => this.newChat());
-    this.el.newChatBtnSide.addEventListener('click', () => this.newChat());
+    this.el.newChatBtn.addEventListener('click', () => {if(!this.isLoading)this.newChat();});
+    this.el.newChatBtnSide.addEventListener('click', () => {if(!this.isLoading)this.newChat();});
     this.el.sidebarToggle.addEventListener('click', () => this.el.sidebar.classList.toggle('open'));
     document.addEventListener('click', (e) => {
       const s = this.el.sidebar;
@@ -58,7 +64,7 @@ class MSBrOSsAI {
         s.classList.remove('open');
       }
     });
-    this.el.modelSelect.addEventListener('change', (e) => { this.currentModel = e.target.value || null; this.updateControls(); });
+    this.el.modelSelect.addEventListener('change', (e) => this.switchModel(e.target.value || null));
     document.addEventListener('msbross-send', (e) => { this.el.input.value = e.detail.text; this.sendMessage(); });
 
     // Stitch prototyping
@@ -113,8 +119,15 @@ class MSBrOSsAI {
 
   async loadModels() {
     this.models = [];
-    // The static public build must not send visitor data to a private upstream.
-    // Inference is available only through the verified, explicitly selected owner session.
+    // Public gateway is separate from the owner-only connection, disabled until deployed.
+    const endpoint = document.querySelector('meta[name="msbross-public-chat-endpoint"]')?.content;
+    if(endpoint){
+      try {
+        this.publicClient = await import('./public-chat-client.mjs');
+        this.publicConnection = await this.publicClient.connectPublic({endpoint,origin:location.origin});
+        if(this.publicConnection) this.models.push({id:this.publicModel,name:'Llama 3.3 70B público',provider:'Cloudflare Workers Free',free:true});
+      } catch { this.publicConnection=null; }
+    }
     const link = document.getElementById('personal-access');
     if (location.origin === 'https://manuelalvarez.dev') {
       if (link) { link.href = '../personal-ai/'; link.textContent = 'Activar sesión personal'; }
@@ -126,7 +139,7 @@ class MSBrOSsAI {
           const timer = setTimeout(() => ctrl.abort(), 5000);
           try {
             await this.personal.verifySession(token, fetch, ctrl.signal);
-            this.models = [{ id: this.personalModel, name: 'DeepSeek personal (selección explícita)', provider: 'Sesión personal', free: true }];
+            this.models.push({ id: this.personalModel, name: 'DeepSeek personal (selección explícita)', provider: 'Sesión personal', free: true });
           } finally { clearTimeout(timer); }
         }
       } catch (e) { this.personal = null; console.warn('Personal session unavailable'); }
@@ -142,9 +155,7 @@ class MSBrOSsAI {
     this.el.modelSelect.value = this.currentModel || '';
     // Build visual custom picker
     this.initPicker(this.models);
-    this.el.statusBadge.textContent = this.models.length
-      ? 'SESIÓN PERSONAL DISPONIBLE · elige el modelo'
-      : 'BACKEND PÚBLICO NO DISPONIBLE';
+    this.el.statusBadge.textContent = this.publicConnection ? 'IA PÚBLICA DISPONIBLE · selecciona el modelo' : this.models.length ? 'SESIÓN PERSONAL DISPONIBLE · elige el modelo' : 'BACKEND PÚBLICO NO DISPONIBLE';
     this.updateControls();
 
   }
@@ -175,8 +186,8 @@ class MSBrOSsAI {
         opt.dataset.id = m.id;
         opt.innerHTML = `<span>${m.name}</span>${m.free ? '<span class="mp-free">✦ gratis</span>' : ''}`;
         opt.addEventListener('click', () => {
-          this.currentModel = m.id;
-          this.updateControls();
+          if(this.isLoading) return;
+          this.switchModel(m.id);
           this.el.modelSelect.value = m.id;
           label.textContent = m.name;
           dd.querySelectorAll('.mp-option').forEach(o => o.classList.remove('selected'));
@@ -188,7 +199,7 @@ class MSBrOSsAI {
     }
 
     // Set initial label
-    label.textContent = models.length ? 'Seleccionar modelo personal' : 'Sin modelos conectados';
+    label.textContent = models.length ? 'Seleccionar modelo' : 'Sin modelos conectados';
 
     // Toggle open/close
     current.addEventListener('click', (e) => {
@@ -198,23 +209,60 @@ class MSBrOSsAI {
     document.addEventListener('click', () => picker.classList.remove('open'));
   }
 
+  storageKey() {
+    if(this.currentModel===this.publicModel)return 'msbross-public-conversations-v1';
+    if(this.currentModel===this.personalModel&&location.origin==='https://manuelalvarez.dev'&&this.personal?.readSession())return 'msbross-personal-conversations-v1';
+    return null;
+  }
   loadCachedConversations() {
     try {
-      this.conversations = JSON.parse(localStorage.getItem('msbross-personal-conversations-v1') || '{}');
+      const storageKey=this.storageKey();
+      this.conversations=storageKey?JSON.parse(localStorage.getItem(storageKey)||'{}'):{};
       this.renderChatList();
-    } catch { this.conversations = {}; }
+    } catch { this.conversations={}; }
   }
-
+  async switchModel(model) {
+    if(this.isLoading||(this.currentModel===model&&!(model===this.publicModel&&!this.publicWidget)))return;
+    const version=++this.selectionVersion;
+    this.publicWidget?.remove();this.publicWidget=null;this.publicToken='';
+    const gate=document.getElementById('public-turnstile');
+    if(gate){gate.hidden=true;gate.replaceChildren();}
+    this.currentModel=this.models.some(m=>m.id===model)?model:null;
+    this.currentConvId=null;this.el.messages.replaceChildren();
+    this.el.input.value='';this.el.messages.style.display='none';this.el.welcomeScreen.style.display='flex';
+    this.loadCachedConversations();this.updateControls();
+    if(this.currentModel===this.publicModel&&this.publicConnection&&gate){
+      gate.hidden=false;
+      try{
+        const widget=await this.publicClient.renderPublicChallenge(gate,this.publicConnection.sitekey,
+          token=>{if(version===this.selectionVersion){this.publicToken=token;this.updateControls();}},
+          ()=>this.showToast('Verificación pública no disponible; vuelve a elegir el modelo.'));
+        if(version===this.selectionVersion){this.publicWidget=widget;}
+        else widget.remove();
+      }catch(e){if(version===this.selectionVersion)this.showToast(e.message||'Verificación pública no disponible.');}
+    }
+  }
   updateControls() {
-    const ready = this.currentModel === this.personalModel && Boolean(this.personal?.readSession());
+    const ready = this.currentModel === this.personalModel
+      ? location.origin==='https://manuelalvarez.dev'&&Boolean(this.personal?.readSession())
+      : this.currentModel===this.publicModel&&Boolean(this.publicConnection&&this.publicToken);
     this.el.sendBtn.disabled = this.isLoading || !ready;
     if (this.el.stitchBtn) this.el.stitchBtn.disabled = this.isLoading || !ready;
   }
-
   requireModel() {
     if (location.origin === 'https://manuelalvarez.dev' && this.currentModel === this.personalModel && this.personal?.readSession()) return true;
-    this.showToast('Sin modelo autorizado: selecciona tu IA personal en manuelalvarez.dev. No se ha enviado ninguna solicitud.');
+    if(this.currentModel===this.publicModel&&this.publicConnection&&this.publicToken)return true;
+    this.showToast('Selecciona un modelo autorizado. Para la IA pública, completa la verificación. No se ha enviado ninguna solicitud.');
     return false;
+  }
+  async completeChat(messages,mode='chat') {
+    if(this.currentModel===this.personalModel)return this.personalChat(messages);
+    if(this.currentModel!==this.publicModel||!this.requireModel())throw Error('Modelo público no seleccionado.');
+    if(!window.confirm('Se enviará el texto y su contexto a la IA pública de Cloudflare. No incluyas datos personales. ¿Continuar?'))throw Error('Envío cancelado.');
+    const token=this.publicToken;this.publicToken='';this.updateControls();
+    try{
+      return await this.publicClient.publicCompletion(this.publicConnection,{mode,messages:messages.filter(m=>m.role==='user'||m.role==='assistant'),turnstileToken:token,consent:true});
+    }finally{this.publicWidget?.reset();}
   }
 
   async personalChat(messages) {
@@ -232,7 +280,8 @@ class MSBrOSsAI {
   }
 
   saveConversations() {
-    localStorage.setItem('msbross-personal-conversations-v1', JSON.stringify(this.conversations));
+    const storageKey=this.storageKey();
+    try{if(storageKey)localStorage.setItem(storageKey,JSON.stringify(this.conversations));}catch{}
     this.renderChatList();
   }
 
@@ -250,6 +299,7 @@ class MSBrOSsAI {
   }
 
   switchChat(id) {
+    if(this.isLoading)return;
     this.currentConvId = id; this.renderChatList();
     const conv = this.conversations[id];
     if (conv) {
@@ -330,10 +380,10 @@ class MSBrOSsAI {
     if (!prompt || this.isLoading || !this.requireModel()) return;
     this.isLoading = true; this.updateControls();
     try {
-      const fullContent = await this.personalChat([
+      const fullContent = await this.completeChat([
         { role: 'system', content: 'Genera HTML, CSS y JS en un único documento HTML. Devuelve exclusivamente el código.' },
         { role: 'user', content: prompt }
-      ]);
+      ],'stitch');
       const code = fullContent.match(/```html\s*([\s\S]*?)```/i)?.[1] || fullContent;
       if (!/<[a-z][\s\S]*>/i.test(code)) throw Error('El resultado no contiene HTML válido.');
       if (!this.currentConvId || !this.conversations[this.currentConvId]) this.newChat();
@@ -359,7 +409,7 @@ class MSBrOSsAI {
     try {
       const conv = this.conversations[this.currentConvId];
       const history = (conv?.messages || []).slice(-12).filter(m => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string').map(m => ({role:m.role, content:m.content}));
-      const answer = await this.personalChat([{role:'system',content:'Eres Adele, asistente de MSBross. Responde en español, de forma útil y profesional.'},...history,{role:'user',content:text}]);
+      const answer = await this.completeChat([{role:'system',content:'Eres Adele, asistente de MSBross. Responde en español, de forma útil y profesional.'},...history,{role:'user',content:text}]);
       if (!this.currentConvId || !this.conversations[this.currentConvId]) this.newChat();
       const current = this.conversations[this.currentConvId];
       if (current.title === 'New Chat') current.title = text.slice(0,50);
