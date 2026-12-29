@@ -6,7 +6,7 @@
  *  - Network-first con timeout: API calls
  */
 
-const SW_VERSION = 'orchestrator-v1.1.0';
+const SW_VERSION = 'orchestrator-v1.2.0';
 const CACHE_STATIC = `${SW_VERSION}-static`;
 const CACHE_RUNTIME = `${SW_VERSION}-runtime`;
 
@@ -19,6 +19,7 @@ const PRECACHE_URLS = [
   './js/orchestrator.js',
   './js/agents.js',
   './js/public-assist.mjs',
+  './js/local-ollama.mjs',
   './js/persistence.js',
   './js/stateManager.js',
   './js/ui.js',
@@ -173,7 +174,7 @@ self.addEventListener('message', (event) => {
     self.skipWaiting();
   }
   if (event.data?.type === 'CLEAR_CACHE') {
-    caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(keys.filter(k=>k.startsWith('orchestrator-v')).map((k) => caches.delete(k))))
       .then(() => event.ports[0]?.postMessage({ success: true }));
   }
   if (event.data?.type === 'GET_VERSION') {

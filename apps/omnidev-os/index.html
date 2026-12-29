@@ -77,7 +77,7 @@
             <label>Intención Semántica / Requisitos:</label>
             <textarea id="taskGoal" rows="4" maxlength="6000">Desarrollar middleware de cifrado, instanciar tests unitarios, enviar commit al repositorio remoto y solicitar revisión estricta de código.</textarea>
         </div>
-        <button id="compile-plan">🚀 Compilar plan multiagente</button><div class="export-actions" id="export-actions" hidden><button id="export-json">Descargar JSON</button><button id="export-md">Descargar Markdown</button></div><div id="assist-host"></div>
+        <button id="compile-plan">🚀 Compilar plan multiagente</button><div class="export-actions" id="export-actions" hidden><button id="export-json">Descargar JSON</button><button id="export-md">Descargar Markdown</button><button id="export-mermaid">Descargar Mermaid</button></div><div id="assist-host"></div>
     </div>
 
     <!-- Monitor de Integración -->
@@ -110,7 +110,7 @@
         <div class="card-header">
             <h2>📊 Topología del plan</h2>
         </div>
-        <div class="mermaid-container" id="mermaid-render-target">
+        <button id="render-mermaid" type="button" disabled>Mostrar diagrama Mermaid</button><div id="mermaid-svg" hidden aria-live="polite"></div><div class="mermaid-container" id="mermaid-render-target">
             <!-- Gráfico renderizado dinámicamente -->
         </div>
     </div>
@@ -128,12 +128,14 @@
 </div>
 
 <script type="module">
-import {compilePlan,asMarkdown} from './planner.mjs';import {mountPublicAssist} from './public-assist.mjs';
+import {compilePlan,asMarkdown,asMermaid} from './planner.mjs';import {mountPublicAssist} from './public-assist.mjs';
 const $=id=>document.getElementById(id);let plan=null;
 const log=msg=>{const row=document.createElement('div');row.className='terminal-line';row.textContent='['+new Date().toLocaleTimeString()+'] '+msg;$('terminal-logs').append(row);};
 function status(id,text,cls='pending'){const el=$('core-'+id).querySelector('.badge');el.className='badge '+cls;el.textContent=text;}
 function download(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
-$('compile-plan').onclick=()=>{try{plan=compilePlan({name:$('sysName').value,mode:$('harnessMode').value,goal:$('taskGoal').value});$('terminal-logs').replaceChildren();log('Plan compilado localmente; ningún servicio externo conectado.');const graph=$('mermaid-render-target');graph.replaceChildren();for(const n of plan.nodes){status(n.id,n.status,n.id==='meta'?'completed':'pending');const item=document.createElement('article');item.className='plan-node';const h=document.createElement('h3');h.textContent=n.title;const p=document.createElement('p');p.textContent=n.requirements.join(' · ');item.append(h,p);graph.append(item);log(n.title+': '+n.status);} $('export-actions').hidden=false;}catch(e){log(e.message);}};
+$('compile-plan').onclick=()=>{try{plan=compilePlan({name:$('sysName').value,mode:$('harnessMode').value,goal:$('taskGoal').value});$('terminal-logs').replaceChildren();log('Plan compilado localmente; ningún servicio externo conectado.');const graph=$('mermaid-render-target');graph.replaceChildren();for(const n of plan.nodes){status(n.id,n.status,n.id==='meta'?'completed':'pending');const item=document.createElement('article');item.className='plan-node';const h=document.createElement('h3');h.textContent=n.title;const p=document.createElement('p');p.textContent=n.requirements.join(' · ');item.append(h,p);graph.append(item);log(n.title+': '+n.status);} $('export-actions').hidden=false;$('render-mermaid').disabled=false;$('mermaid-svg').hidden=true;$('mermaid-svg').replaceChildren();}catch(e){log(e.message);}};
 $('export-json').onclick=()=>{if(plan)download('mpo-plan.json',JSON.stringify(plan,null,2),'application/json');};$('export-md').onclick=()=>{if(plan)download('mpo-plan.md',asMarkdown(plan),'text/markdown');};
+$('export-mermaid').onclick=()=>{if(plan)download('mpo-topologia.mmd',asMermaid(plan),'text/plain');};
+$('render-mermaid').onclick=async()=>{if(!plan)return;const current=plan;const btn=$('render-mermaid');btn.disabled=true;try{const {default:mermaid}=await import('https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs');mermaid.initialize({startOnLoad:false,theme:'default',securityLevel:'strict'});const {svg}=await mermaid.render('mpo-diagram-'+Date.now(),asMermaid(current));if(current!==plan)return;const host=$('mermaid-svg');host.innerHTML=svg;host.hidden=false;log('Diagrama Mermaid del plan, no de conexiones ejecutadas.');}catch{log('Mermaid no disponible. El plan y archivo .mmd siguen accesibles.');}finally{btn.disabled=false;}};
 mountPublicAssist($('assist-host'),{app:'omnidev-os',getText:()=>`Propón un plan técnico y riesgos revisables, sin afirmar ejecución: ${$('taskGoal').value}`});
 </script></body></html>

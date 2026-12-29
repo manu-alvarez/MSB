@@ -8,6 +8,7 @@
  * @module Orchestrator
  */
 
+import {validateOllama} from './local-ollama.mjs';
 import { agents, getAgent } from './agents.js';
 import { stateManager, WorkflowState } from './stateManager.js';
 
@@ -27,6 +28,7 @@ const DAG_EDGES = {
 
 export class Orchestrator {
   constructor() {
+    this.ollamaSessions=new Map(); // Per-workflow in memory only, never persisted.
     this.running = new Map(); // workflowId → AbortController
     this.hitlWaiters = new Map(); // approvalId → Promise resolver
   }
@@ -40,13 +42,16 @@ export class Orchestrator {
    * @param {Object} config { workflowType, query, maxIterations }
    */
   async startWorkflow(config) {
+    const local=config.ollama?validateOllama(config.ollama.endpoint,config.ollama.model):null;
+    if(config.ollama&&config.ollama.consent!==true)throw Error('Autoriza el servidor Ollama antes de iniciar.');
     const workflow = new WorkflowState({
-      workflowType: config.workflowType || 'custom',
+      workflowType: local?'ollama-local':(config.workflowType || 'custom'),
       query: config.query,
       maxIterations: config.maxIterations || 5,
       status: 'running'
     });
 
+    if(local)this.ollamaSessions.set(workflow.workflowId,{endpoint:local.origin,model:local.model});
     stateManager.addWorkflow(workflow);
     stateManager.setActiveWorkflow(workflow);
     stateManager.addHistory({
@@ -317,7 +322,9 @@ export class Orchestrator {
   async _runNode(nodeName, state) {
     const agent = getAgent(nodeName);
     if (!agent) throw new Error(`Agent ${nodeName} not found`);
-    return await agent.execute(state.toJSON());
+    const local=this.ollamaSessions.get(state.workflowId);
+    if(state.workflowType==='ollama-local'&&!local)throw Error('La autorización Ollama expiró con la sesión. Inicia de nuevo tras configurar el servidor.');
+    return await agent.execute(state.toJSON(),local?{ollama:local}:{});
   }
 
   // ============================================

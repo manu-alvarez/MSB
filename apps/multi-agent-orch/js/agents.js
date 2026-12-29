@@ -1,4 +1,5 @@
-/* Local planning roles. No fake web research, model inference, shell or deployment. */
+/* Local planning roles; optional explicitly chosen Ollama inference, never web research or deployment. */
+import {ollamaChat} from './local-ollama.mjs';
 class BaseAgent {
  constructor(id,name,icon,capabilities){Object.assign(this,{id,name,icon,capabilities});this.stats={executions:0,successes:0,failures:0,totalTime:0};}
  async execute(input,context={}){const start=performance.now();this.stats.executions++;try{const output=await this._run(input,context);this.stats.successes++;return {success:true,output,durationMs:performance.now()-start};}catch(e){this.stats.failures++;return {success:false,error:e.message,durationMs:performance.now()-start};}finally{this.stats.totalTime+=performance.now()-start;}}
@@ -9,10 +10,11 @@ class BaseAgent {
 const msg=(role,content)=>({role,content,timestamp:new Date().toISOString()});
 export class ResearchAgent extends BaseAgent {
  constructor(){super('research','Research Agent','🔍',['requirement_parsing','scope_definition','source_checklist']);}
- async _run({query}){
+ async _run({query},context={}){
   const goal=String(query??'').trim();if(goal.length<5||goal.length>6000)throw Error('El objetivo debe tener entre 5 y 6000 caracteres.');
   const clauses=goal.split(/[\n;]+|(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean).slice(0,12);
-  return {researchData:{goal,clauses,sources:[],findings:'Requisitos extraídos del objetivo introducido; no se consultaron fuentes externas.',timestamp:new Date().toISOString()},message:msg('research',`${clauses.length} requisito(s) separados en local. Fuentes consultadas: 0.`)};
+  const findings=context.ollama?await ollamaChat({...context.ollama,consent:true,messages:[{role:'system',content:'Analiza requisitos del objetivo. Propón observaciones verificables para el plan, sin afirmar haber consultado fuentes ni ejecutado herramientas.'},{role:'user',content:goal}]}):'Requisitos extraídos del objetivo introducido; no se consultaron fuentes externas.';
+  return {researchData:{goal,clauses,sources:[],findings,timestamp:new Date().toISOString()},message:msg('research',`${clauses.length} requisito(s) separados en local. ${context.ollama?'Análisis mediante Ollama seleccionado. ':''}Fuentes consultadas: 0.`)};
  }
 }
 export class SupervisorAgent extends BaseAgent {
@@ -25,11 +27,17 @@ export class SupervisorAgent extends BaseAgent {
 }
 export class DraftingAgent extends BaseAgent {
  constructor(){super('drafting','Drafting Agent','✍️',['proposal_generation','action_planning','hitl_preparation']);}
- async _run({query,researchData}){
+ async _run({query,researchData},context={}){
   if(!researchData?.clauses?.length)throw Error('Sin requisitos analizados.');
-  const actions=researchData.clauses.map((clause,i)=>`Requisito ${i+1}: ${clause} — definir una prueba de aceptación y verificar dependencias.`);
+  let actions=researchData.clauses.map((clause,i)=>`Requisito ${i+1}: ${clause} — definir una prueba de aceptación y verificar dependencias.`);
+  if(context.ollama){
+    const text=await ollamaChat({...context.ollama,consent:true,messages:[{role:'system',content:'Devuelve únicamente JSON con propiedad actions, array de 1 a 12 acciones textuales no vacías, cada una de máximo 500 caracteres. Plan revisable, no ejecución, no fuentes simuladas.'},{role:'user',content:JSON.stringify({query,findings:researchData.findings})}]});
+    let value;try{value=JSON.parse(text.replace(/^\s*```(?:json)?\s*/i,'').replace(/\s*```\s*$/,''));}catch{throw Error('Ollama no devolvió un plan JSON válido.');}
+    if(!Array.isArray(value.actions)||value.actions.length<1||value.actions.length>12||value.actions.some(a=>typeof a!=='string'||!a.trim()||a.length>500))throw Error('Ollama no cumplió el contrato del plan.');
+    actions=value.actions.map(a=>a.trim());
+  }
   actions.push('Preparar cambios reversibles y documentar permisos necesarios.','Validar resultados y registrar pruebas. Solicitar aprobación antes de cualquier publicación o cambio externo.');
-  const proposal={title:'Plan de solución: '+String(query).slice(0,60),description:'Plan local basado exclusivamente en el objetivo. Sin ejecución externa.',actions,estimatedTime:'Por estimar tras identificar dependencias',risks:['Confirmar disponibilidad de herramientas, fuentes y permisos antes de ejecutar.'],generatedAt:new Date().toISOString(),needsHumanReview:true};
+  const proposal={title:'Plan de solución: '+String(query).slice(0,60),description:context.ollama?'Plan propuesto por Ollama elegido y preparado para revisión. Sin ejecución externa.':'Plan local basado exclusivamente en el objetivo. Sin ejecución externa.',actions,estimatedTime:'Por estimar tras identificar dependencias',risks:['Confirmar disponibilidad de herramientas, fuentes y permisos antes de ejecutar.'],generatedAt:new Date().toISOString(),needsHumanReview:true};
   return {proposal,message:msg('drafting',`Plan preparado con ${actions.length} tareas pendientes de revisión.`)};
  }
 }

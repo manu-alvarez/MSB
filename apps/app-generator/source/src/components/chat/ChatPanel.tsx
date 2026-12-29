@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Send, Code2, Sparkles, Loader2 } from 'lucide-react';
 import { useChatStore } from '../../store/chatStore';
 import { useGeminiApi } from '../../hooks/useGeminiApi';
+import { readOllama } from '../../hooks/local-ollama.mjs';
 import { publicStarter } from '../../hooks/preview-local.mjs';
 import { mountPublicAssist } from '../../hooks/public-assist.mjs';
 import { personalSession } from '../../hooks/personalAppApi';
@@ -28,6 +29,8 @@ export const ChatPanel: React.FC = () => {
   const { messages, mode, setMode } = useChatStore();
   const [personalAvailable, setPersonalAvailable] = useState(() => Boolean(personalSession()));
   const [personalConsent, setPersonalConsent] = useState(false);
+  const [localProvider,setLocalProvider]=useState(readOllama);
+  useEffect(()=>{const changed=()=>{setLocalProvider(readOllama());setPersonalConsent(false);if(useChatStore.getState().mode==='public')useChatStore.getState().clearMessages();};window.addEventListener('appgen-provider-changed',changed);return()=>window.removeEventListener('appgen-provider-changed',changed);},[]);
   useEffect(() => {
     const refresh = () => setPersonalAvailable(Boolean(personalSession()));
     window.addEventListener('storage', refresh);
@@ -76,12 +79,12 @@ export const ChatPanel: React.FC = () => {
           <div className="p-3 border-b border-white/5 text-xs text-white space-y-2">
             <label className="flex items-center gap-2">Proveedor
               <select aria-label="Proveedor de generación" value={mode} disabled={isPending} onChange={(e) => { setMode(e.target.value === 'personal' ? 'personal' : 'public'); setPersonalConsent(false); setInput(''); }} className="bg-black border border-white/20 rounded-lg p-2 text-white">
-                <option value="public">OpenRouter Free · clave propia</option>
+                <option value="public">{localProvider?'Ollama · '+localProvider.model:'OpenRouter Free · clave propia'}</option>
                 <option value="personal" disabled={!personalAvailable}>DeepSeek 1214 personal</option>
               </select>
             </label>
-            <label className="flex items-start gap-2"><input type="checkbox" checked={personalConsent} disabled={isPending || (mode === 'personal' && !personalAvailable)} onChange={(e) => setPersonalConsent(e.target.checked)} /> {mode === 'personal' ? 'Autorizo enviar mis indicaciones e historial de esta conversación personal a dl.new. No se enviará al proveedor público.' : 'Autorizo enviar las indicaciones y el historial de esta conversación pública a OpenRouter y sus proveedores gratuitos. Configura primero tu clave en Ajustes; no incluyas datos privados.'}</label>
-            {mode === 'public' && <details className="appgen-public-card"><summary>IA pública Free · preparar la idea</summary><p>Sin clave: prepara un brief o personaliza un tablero interactivo real. Para apps arbitrarias usa OpenRouter Free con tu clave.</p><label>Resultado <select value={publicIntent} onChange={e=>{setPublicIntent(e.target.value==='starter'?'starter':'brief');setPublicDraftStatus('');}} className="bg-black rounded p-2"><option value="brief">Brief de app</option><option value="starter">Tablero funcional editable</option></select></label><div ref={publicRoot}/><p role="status">{publicDraftStatus}</p></details>}
+            <label className="flex items-start gap-2"><input type="checkbox" checked={personalConsent} disabled={isPending || (mode === 'personal' && !personalAvailable)} onChange={(e) => setPersonalConsent(e.target.checked)} /> {mode === 'personal' ? 'Autorizo enviar mis indicaciones e historial de esta conversación personal a dl.new. No se enviará al proveedor público.' : localProvider ? 'Autorizo enviar las indicaciones y el historial al Ollama seleccionado: '+localProvider.origin+'. No hay alternativa automática.' : 'Autorizo enviar las indicaciones y el historial de esta conversación pública a OpenRouter y sus proveedores gratuitos. Configura primero tu clave en Ajustes; no incluyas datos privados.'}</label>
+            {mode === 'public' && <details className="appgen-public-card"><summary>IA pública Free · preparar la idea</summary><p>Sin clave: prepara un brief o personaliza un tablero interactivo real. Para apps arbitrarias usa el proveedor elegido en Ajustes.</p><label>Resultado <select value={publicIntent} onChange={e=>{setPublicIntent(e.target.value==='starter'?'starter':'brief');setPublicDraftStatus('');}} className="bg-black rounded p-2"><option value="brief">Brief de app</option><option value="starter">Tablero funcional editable</option></select></label><div ref={publicRoot}/><p role="status">{publicDraftStatus}</p></details>}
             {mode === 'personal' && <a className="underline" href="/MSB/apps/personal-ai/" target="_blank" rel="noopener noreferrer">Gestionar acceso personal</a>}
           </div>
         )}

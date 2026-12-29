@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useChatStore } from '../store/chatStore';
 import { requestPersonalApp } from './personalAppApi';
+import { readOllama, ollamaChat } from './local-ollama.mjs';
 import { generatePublic } from './openrouter-public-v1.mjs';
 
 const SYSTEM_INSTRUCTION = `Eres MSBross APP Generator, un Ingeniero Frontend Experto.
@@ -26,12 +27,14 @@ export const useGeminiApi = () => {
         return requestPersonalApp(SYSTEM_INSTRUCTION, history, request);
       }
       if (typeof request === 'string') throw new Error('Autoriza la consulta pública a OpenRouter.');
+      const local=readOllama();
+      if(local) return ollamaChat({endpoint:local.origin,model:local.model,consent:request.consent,messages:[{role:'system',content:SYSTEM_INSTRUCTION},...history,{role:'user',content:request.prompt}]});
       return generatePublic({system:SYSTEM_INSTRUCTION, history, prompt:request.prompt, consent:request.consent, mode:state.mode});
     },
     onMutate: (request) => { addMessage('user', typeof request === 'string' ? request : request.prompt); },
     onSuccess: (response) => { addMessage('assistant', response); },
     onError: (error) => {
-      addMessage('assistant', error instanceof Error ? error.message : useChatStore.getState().mode === 'personal' ? '⚠️ Error de DeepSeek personal (sin alternativa automática).' : '⚠️ Error desconocido en OpenRouter Free.');
+      addMessage('assistant', error instanceof Error ? error.message : useChatStore.getState().mode === 'personal' ? '⚠️ Error de DeepSeek personal (sin alternativa automática).' : '⚠️ Error desconocido en el proveedor elegido.');
     },
   });
 };

@@ -196,6 +196,7 @@ function wireUIToOrchestrator() {
   }
 
   // Dashboard quick submit bar
+  const localConfig=()=>{const c=document.getElementById('ollama-consent');if(!c?.checked)return undefined;const endpoint=document.getElementById('ollama-endpoint').value,model=document.getElementById('ollama-model').value;c.checked=false;return {endpoint,model,consent:true};};
   const dashInput = document.getElementById('dashboardQueryInput');
   const dashSubmit = document.getElementById('dashboardQuerySubmit');
   if (dashSubmit && dashInput) {
@@ -207,7 +208,7 @@ function wireUIToOrchestrator() {
       }
       try {
         UI.notify(`Preparando plan: ${q.slice(0, 40)}...`, 'info');
-        await orchestrator.startWorkflow({ query: q });
+        await orchestrator.startWorkflow({ query: q,ollama:localConfig() });
       } catch (err) {
         UI.notify(`Error: ${err.message}`, 'error');
       }
@@ -229,7 +230,7 @@ function wireUIToOrchestrator() {
       return;
     }
     try {
-      await orchestrator.startWorkflow({ query });
+      await orchestrator.startWorkflow({ query,ollama:localConfig() });
       input.value = '';
     } catch (err) {
       UI.notify(`No se pudo iniciar el workflow: ${err.message}`, 'error');

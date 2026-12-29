@@ -126,7 +126,7 @@
           </button>
         </div>
 
-        <p class="local-scope">Los roles ejecutan pasos de planificación en tu navegador. No investigan fuentes externas ni despliegan código. La aprobación registra el plan, no ejecuta tareas. Los registros de versiones anteriores pueden contener simulaciones.</p><div id="public-assist-host"></div><button id="export-active-plan" class="btn btn-primary" type="button">Descargar plan JSON</button><div class="stats-grid">
+        <p class="local-scope">Los roles ejecutan pasos de planificación en tu navegador. No investigan fuentes externas ni despliegan código. La aprobación registra el plan, no ejecuta tareas. Los registros de versiones anteriores pueden contener simulaciones.</p><details class="local-scope"><summary>Ollama local (opcional)</summary><label>URL base <input id="ollama-endpoint" type="url" placeholder="http://localhost:11434"></label><label>Modelo <input id="ollama-model" placeholder="qwen3.5:4b"></label><label><input id="ollama-consent" type="checkbox"> Autorizar este objetivo al servidor Ollama seleccionado. Sin fallback, sin fuentes web ni ejecución externa.</label><p>Si no lo seleccionas, se utiliza la planificación local determinista. Requiere CORS y conectividad desde la web.</p></details><div id="public-assist-host"></div><button id="export-active-plan" class="btn btn-primary" type="button">Descargar plan JSON</button><div class="stats-grid">
           <article class="stat-card">
             <div class="stat-value" id="statWorkflows">0</div>
             <div class="stat-label">Workflows Activos</div>
