@@ -140,8 +140,4 @@ Beca Laud`}],CZ=()=>{let[e,t]=(0,S.useState)(SZ[0]);return(0,J.jsxs)(`div`,{clas
   const _b = window.location.pathname.replace(/\/$/, "");
   (0,Fn.createRoot)(document.getElementById("root")).render((0,J.jsx)(S.StrictMode,{children:(0,J.jsx)(Cn,{basename:_b,children:(0,J.jsx)(wZ,{})})}));
 };
-try {
-  Ym.delete().then(()=>{ try{Ym.open();}catch{} _initBecaCRM(); }).catch(()=>{ _initBecaCRM(); });
-} catch {
-  _initBecaCRM();
-}
+_initBecaCRM();
