@@ -18,7 +18,7 @@
   <link rel="manifest" href="manifest.json">
   
   <title>MSBrOSs Chat UI</title>
-  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
 
@@ -79,6 +79,10 @@
               <div class="mp-dropdown" id="mp-dropdown"></div>
             </div>
             <select id="ms" style="display:none"></select>
+            <button type="button" id="agents-refresh" class="agent-refresh" hidden>Comprobar sesión</button>
+          </div>
+          <div id="agent-run" class="agent-run" hidden role="status" aria-live="polite">
+            <span id="agent-state"></span><button type="button" id="agent-check" hidden>Consultar estado</button><button type="button" id="agent-dismiss" hidden>Dejar de seguir</button>
           </div>
         </div>
       </div>
@@ -126,6 +130,6 @@
     animate();
   </script>
 
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>

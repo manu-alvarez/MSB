@@ -12,6 +12,11 @@ class MSBrOSsAI {
     this.publicClient = null;
     this.publicToken = '';
     this.publicWidget = null;
+    this.agentClient = null;
+    this.agentModels = [];
+    this.agentRun = null;
+    this.agentPolling = false;
+    this._pickerBound = false;
     this.selectionVersion = 0;
     this.conversations = {};
     this.currentConvId = null;
@@ -47,6 +52,11 @@ class MSBrOSsAI {
       stitchViewer: document.getElementById('stitch-viewer'),
       stitchClose: document.getElementById('stitch-close'),
       stitchFrame: document.getElementById('stitch-frame'),
+      agentsRefresh: document.getElementById('agents-refresh'),
+      agentRun: document.getElementById('agent-run'),
+      agentState: document.getElementById('agent-state'),
+      agentCheck: document.getElementById('agent-check'),
+      agentDismiss: document.getElementById('agent-dismiss'),
     };
   }
 
@@ -64,6 +74,9 @@ class MSBrOSsAI {
         s.classList.remove('open');
       }
     });
+    this.el.agentsRefresh?.addEventListener('click',()=>this.refreshAgentModels());
+    this.el.agentCheck?.addEventListener('click',()=>this.resumeAgentResult());
+    this.el.agentDismiss?.addEventListener('click',()=>this.dismissAgentRun());
     this.el.modelSelect.addEventListener('change', (e) => this.switchModel(e.target.value || null));
     document.addEventListener('msbross-send', (e) => { this.el.input.value = e.detail.text; this.sendMessage(); });
 
@@ -144,18 +157,47 @@ class MSBrOSsAI {
         }
       } catch (e) { this.personal = null; console.warn('Personal session unavailable'); }
     }
+    await this.loadAgentModels();
     // Populate hidden native select (for sendMessage compatibility)
+    this.rebuildModels();
+    this.currentModel=null;
+    this.el.modelSelect.value='';
+    this.updateControls();
+  }
+
+  async loadAgentModels() {
+    this.agentModels=[];
+    try{
+      this.agentClient=await import('./openbot-agent-client.mjs');
+      if(!this.agentClient.supportedOrigin(location.origin))return;
+      this.el.agentsRefresh.hidden=false;
+      const agents=await this.agentClient.listAgents({origin:location.origin});
+      this.agentModels=agents.map(a=>({id:'agent/'+a.id,agent:a.id,name:a.name,description:a.description,reason:a.reason,available:a.available,provider:'Agentes OpenBot autorizados',free:false}));
+      this.models.push(...this.agentModels);
+    }catch{this.agentModels=[];}
+  }
+  async refreshAgentModels(){
+    if(this.isLoading||this.agentRun&&!this.agentClient.TERMINAL.has(this.agentRun.state))return;
+    this.el.agentsRefresh.disabled=true;
+    this.models=this.models.filter(m=>!m.agent);
+    await this.loadAgentModels();
+    if(this.currentModel?.startsWith('agent/')&&!this.models.some(m=>m.id===this.currentModel&&m.available))await this.switchModel(null);
+    this.rebuildModels();this.updateControls();
+    this.el.agentsRefresh.disabled=false;
+    if(!this.agentModels.length)this.showToast('No hay una sesión de agentes disponible en este navegador.');
+  }
+  rebuildModels(){
     this.el.modelSelect.innerHTML = '<option value="">Seleccionar modelo</option>';
     for (const m of this.models) {
       const opt = document.createElement('option');
-      opt.value = m.id; opt.textContent = m.name;
+      opt.value = m.id; opt.textContent = m.name; opt.disabled=m.available===false;
       this.el.modelSelect.appendChild(opt);
     }
-    this.currentModel = null;
     this.el.modelSelect.value = this.currentModel || '';
     // Build visual custom picker
     this.initPicker(this.models);
-    this.el.statusBadge.textContent = this.publicConnection ? 'IA PÚBLICA DISPONIBLE · selecciona el modelo' : this.models.length ? 'SESIÓN PERSONAL DISPONIBLE · elige el modelo' : 'BACKEND PÚBLICO NO DISPONIBLE';
+    const available=this.agentModels.filter(m=>m.available).length;
+    this.el.statusBadge.textContent = available ? 'AGENTES AUTORIZADOS · '+available+' disponibles' : this.publicConnection ? 'IA PÚBLICA DISPONIBLE · selecciona el modelo' : this.models.some(m=>m.available!==false) ? 'SESIÓN PERSONAL DISPONIBLE · elige el modelo' : 'BACKEND PÚBLICO NO DISPONIBLE';
     this.updateControls();
 
   }
@@ -184,9 +226,13 @@ class MSBrOSsAI {
         const opt = document.createElement('div');
         opt.className = 'mp-option' + (m.id === this.currentModel ? ' selected' : '');
         opt.dataset.id = m.id;
-        opt.innerHTML = `<span>${m.name}</span>${m.free ? '<span class="mp-free">✦ gratis</span>' : ''}`;
+        const text=document.createElement('span');text.className='agent-label';const title=document.createElement('span');title.textContent=m.name;text.appendChild(title);
+        if(m.agent&&(m.description||m.reason)){const note=document.createElement('span');note.className='agent-note';note.textContent=m.available===false?(m.reason||'No disponible'):m.description;text.appendChild(note);}
+        opt.appendChild(text);
+        if(m.free){const badge=document.createElement('span');badge.className='mp-free';badge.textContent='✦ gratis';opt.appendChild(badge);}
+        if(m.available===false){opt.classList.add('unavailable');opt.setAttribute('aria-disabled','true');}
         opt.addEventListener('click', () => {
-          if(this.isLoading) return;
+          if(this.isLoading||m.available===false||this.agentRun&&!this.agentClient.TERMINAL.has(this.agentRun.state)) return;
           this.switchModel(m.id);
           this.el.modelSelect.value = m.id;
           label.textContent = m.name;
@@ -199,14 +245,14 @@ class MSBrOSsAI {
     }
 
     // Set initial label
-    label.textContent = models.length ? 'Seleccionar modelo' : 'Sin modelos conectados';
+    label.textContent = models.find(m=>m.id===this.currentModel)?.name || (models.length ? 'Seleccionar modelo' : 'Sin modelos conectados');
 
     // Toggle open/close
-    current.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (models.length) picker.classList.toggle('open');
-    });
-    document.addEventListener('click', () => picker.classList.remove('open'));
+    if(!this._pickerBound){
+      this._pickerBound=true;
+      current.addEventListener('click', (e) => {e.stopPropagation();if(this.models.length)picker.classList.toggle('open');});
+      document.addEventListener('click', () => picker.classList.remove('open'));
+    }
   }
 
   storageKey() {
@@ -222,12 +268,14 @@ class MSBrOSsAI {
     } catch { this.conversations={}; }
   }
   async switchModel(model) {
+    if(this.agentRun&&!this.agentClient.TERMINAL.has(this.agentRun.state)){this.showToast('Hay una tarea de agente pendiente. Consulta su estado antes de cambiar.');return;}
     if(this.isLoading||(this.currentModel===model&&!(model===this.publicModel&&!this.publicWidget)))return;
     const version=++this.selectionVersion;
     this.publicWidget?.remove();this.publicWidget=null;this.publicToken='';
     const gate=document.getElementById('public-turnstile');
     if(gate){gate.hidden=true;gate.replaceChildren();}
-    this.currentModel=this.models.some(m=>m.id===model)?model:null;
+    this.currentModel=this.models.some(m=>m.id===model&&m.available!==false)?model:null;
+    this.agentRun=null;this.renderAgentState();
     this.currentConvId=null;this.el.messages.replaceChildren();
     this.el.input.value='';this.el.messages.style.display='none';this.el.welcomeScreen.style.display='flex';
     this.loadCachedConversations();this.updateControls();
@@ -243,19 +291,25 @@ class MSBrOSsAI {
     }
   }
   updateControls() {
-    const ready = this.currentModel === this.personalModel
+    const agent=this.models.find(m=>m.id===this.currentModel&&m.agent&&m.available);
+    const pending=this.agentRun&&!this.agentClient.TERMINAL.has(this.agentRun.state);
+    const ready = agent ? !pending : this.currentModel === this.personalModel
       ? location.origin==='https://manuelalvarez.dev'&&Boolean(this.personal?.readSession())
       : this.currentModel===this.publicModel&&Boolean(this.publicConnection&&this.publicToken);
     this.el.sendBtn.disabled = this.isLoading || !ready;
-    if (this.el.stitchBtn) this.el.stitchBtn.disabled = this.isLoading || !ready;
+    if (this.el.stitchBtn) this.el.stitchBtn.disabled = this.isLoading || !ready || Boolean(agent);
+    if(this.el.agentsRefresh)this.el.agentsRefresh.disabled=this.isLoading||Boolean(pending);
   }
   requireModel() {
+    if(this.models.some(m=>m.id===this.currentModel&&m.agent&&m.available)&&!this.agentRun)return true;
+    if(this.models.some(m=>m.id===this.currentModel&&m.agent&&m.available)&&this.agentRun&&this.agentClient.TERMINAL.has(this.agentRun.state))return true;
     if (location.origin === 'https://manuelalvarez.dev' && this.currentModel === this.personalModel && this.personal?.readSession()) return true;
     if(this.currentModel===this.publicModel&&this.publicConnection&&this.publicToken)return true;
     this.showToast('Selecciona un modelo autorizado. Para la IA pública, completa la verificación. No se ha enviado ninguna solicitud.');
     return false;
   }
   async completeChat(messages,mode='chat') {
+    if(this.models.some(m=>m.id===this.currentModel&&m.agent))throw Error('Los agentes sólo reciben la tarea explícita.');
     if(this.currentModel===this.personalModel)return this.personalChat(messages);
     if(this.currentModel!==this.publicModel||!this.requireModel())throw Error('Modelo público no seleccionado.');
     if(!window.confirm('Se enviará el texto y su contexto a la IA pública de Cloudflare. No incluyas datos personales. ¿Continuar?'))throw Error('Envío cancelado.');
@@ -299,7 +353,7 @@ class MSBrOSsAI {
   }
 
   switchChat(id) {
-    if(this.isLoading)return;
+    if(this.isLoading||this.agentRun&&!this.agentClient.TERMINAL.has(this.agentRun.state))return;
     this.currentConvId = id; this.renderChatList();
     const conv = this.conversations[id];
     if (conv) {
@@ -311,6 +365,7 @@ class MSBrOSsAI {
   }
 
   newChat() {
+    if(this.agentRun&&!this.agentClient.TERMINAL.has(this.agentRun.state)){this.showToast('Consulta el estado de la tarea pendiente primero.');return;}
     const id = Date.now().toString();
     this.conversations[id] = { id, title: 'New Chat', messages: [], created: Date.now() };
     this.currentConvId = id; this.saveConversations();
@@ -405,6 +460,8 @@ class MSBrOSsAI {
   async sendMessage() {
     const text = this.el.input.value.trim();
     if (!text || this.isLoading || !this.requireModel()) return;
+    const selectedAgent=this.models.find(m=>m.id===this.currentModel&&m.agent&&m.available);
+    if(selectedAgent)return this.sendAgentMessage(selectedAgent,text);
     this.isLoading = true; this.updateControls();
     try {
       const conv = this.conversations[this.currentConvId];
@@ -423,6 +480,87 @@ class MSBrOSsAI {
       this.speak(answer);
     } catch (e) { this.showToast(e.message || 'No se pudo obtener una respuesta del modelo.'); }
     finally { this.isLoading = false; this.updateControls(); }
+  }
+
+  renderAgentState(){
+    if(!this.el.agentRun)return;
+    const run=this.agentRun;this.el.agentRun.hidden=!run;
+    if(!run){this.el.agentState.textContent='';this.el.agentCheck.hidden=true;this.el.agentDismiss.hidden=true;return;}
+    const labels={queued:'En cola',starting:'Iniciando',running:'En ejecución',waiting_for_person:'Requiere atención en OpenBot',completed:'Completada',interrupted:'Interrumpida',cancelled:'Cancelada',failed:'Fallida'};
+    this.el.agentState.textContent=run.name+' · '+(labels[run.state]||'Estado no confirmado');
+    this.el.agentCheck.hidden=this.agentClient.TERMINAL.has(run.state)||this.agentPolling;
+    this.el.agentCheck.disabled=this.agentPolling||this.isLoading;
+    this.el.agentDismiss.hidden=this.agentClient.TERMINAL.has(run.state)||this.agentPolling;
+    this.el.agentDismiss.disabled=this.agentPolling||this.isLoading;
+  }
+  async sendAgentMessage(model,text){
+    if(new TextEncoder().encode(text).length>6000){this.showToast('La tarea excede el máximo de texto.');return;}
+    if(!window.confirm('Se enviará únicamente esta tarea a '+model.name+' mediante tu sesión autorizada de OpenBot. No se adjuntarán conversaciones ni archivos. ¿Continuar?'))return;
+    if(!this.currentConvId||!this.conversations[this.currentConvId])this.newChat();
+    this.isLoading=true;this.updateControls();
+    try{
+      const request_id=crypto.randomUUID();
+      const run=await this.agentClient.startAgent({origin:location.origin,agent:model.agent,text,request_id,consent:true});
+      const c=this.conversations[this.currentConvId];
+      if(c.title==='New Chat')c.title=text.slice(0,50);
+      c.messages.push({role:'user',content:text,timestamp:Date.now()});
+      this.el.welcomeScreen.style.display='none';this.el.messages.style.display='flex';
+      this.appendMessage('user',text);this.el.input.value='';
+      this.agentRun={...run,name:model.name,convId:this.currentConvId,shown:false};
+      this.applyAgentResult(run);this.saveConversations();
+      if(!this.agentClient.TERMINAL.has(run.state)&&run.state!=='waiting_for_person')await this.pollAgentResult();
+    }catch(e){this.handleAgentError(e,'La solicitud no pudo confirmarse. No se enviará de nuevo automáticamente.');}
+    finally{this.isLoading=false;this.renderAgentState();this.updateControls();}
+  }
+  applyAgentResult(value){
+    const run=this.agentRun;if(!run||run.receipt!==value.receipt)return;
+    run.state=value.state;run.text=value.text;
+    if(this.agentClient.TERMINAL.has(run.state)&&!run.shown){
+      run.shown=true;
+      const text=value.text||(run.state==='completed'?'Tarea completada sin respuesta textual.':'La tarea terminó con estado '+run.state+'.');
+      const c=this.conversations[run.convId];
+      if(c){c.messages.push({role:'assistant',content:text,timestamp:Date.now()});if(this.currentConvId===run.convId)this.appendMessage('assistant',text);this.saveConversations();}
+    }
+    this.renderAgentState();
+  }
+  async pollAgentResult(){
+    const run=this.agentRun;if(!run||this.agentPolling||this.agentClient.TERMINAL.has(run.state))return;
+    this.agentPolling=true;this.renderAgentState();
+    try{
+      for(let i=0;i<24;i++){
+        if(document.visibilityState==='hidden')break;
+        await new Promise(resolve=>setTimeout(resolve,2500));
+        if(this.agentRun!==run||document.visibilityState==='hidden')break;
+        const value=await this.agentClient.getResult({origin:location.origin,receipt:run.receipt});
+        this.applyAgentResult(value);
+        if(this.agentClient.TERMINAL.has(value.state)||value.state==='waiting_for_person')break;
+      }
+    }catch(e){this.handleAgentError(e,'No se pudo consultar el estado. No se repite la tarea.');}
+    finally{this.agentPolling=false;this.renderAgentState();}
+  }
+  async resumeAgentResult(){
+    const run=this.agentRun;if(!run||this.agentPolling||this.isLoading||this.agentClient.TERMINAL.has(run.state))return;
+    this.isLoading=true;this.updateControls();
+    try{
+      this.applyAgentResult(await this.agentClient.getResult({origin:location.origin,receipt:run.receipt}));
+      if(!this.agentClient.TERMINAL.has(run.state)&&run.state!=='waiting_for_person')await this.pollAgentResult();
+    }catch(e){this.handleAgentError(e,'No se pudo consultar el estado.');}
+    finally{this.isLoading=false;this.renderAgentState();this.updateControls();}
+  }
+
+  handleAgentError(error,fallback){
+    if(error?.code==='OWNER_SESSION_REQUIRED'){
+      this.models=this.models.filter(m=>!m.agent);this.agentModels=[];this.agentRun=null;
+      this.currentModel=null;this.currentConvId=null;this.conversations={};
+      this.el.messages.replaceChildren();this.el.messages.style.display='none';this.el.welcomeScreen.style.display='flex';this.el.input.value='';
+      this.renderChatList();this.rebuildModels();this.renderAgentState();
+    }
+    this.showToast(error?.message||fallback);
+  }
+  dismissAgentRun(){
+    if(!this.agentRun||this.isLoading||this.agentPolling)return;
+    if(!window.confirm('Dejar de seguir esta tarea no la cancela en OpenBot. ¿Continuar?'))return;
+    this.agentRun=null;this.renderAgentState();this.updateControls();
   }
 
   speak(text) {
