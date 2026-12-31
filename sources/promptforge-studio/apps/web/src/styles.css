@@ -4,28 +4,29 @@
 
 @layer base {
   :root {
-    --background: 5 10 20; /* Deep indigo */
+    --background: 12 20 40; /* Deep indigo */
     --foreground: 240 245 255;
-    --surface: 15 25 40;
-    --surface-highlight: 25 40 60;
-    --primary: 0 150 255; /* Electric Blue */
-    --secondary: 0 255 200; /* Turquoise */
-    --accent: 200 210 220; /* Silver / Platinum */
-    --primary-foreground: 255 255 255;
-    --border: 0 150 255;
+    --surface: 26 40 65;
+    --surface-highlight: 39 61 91;
+    --primary: 72 211 255; /* Electric Blue */
+    --secondary: 62 244 197; /* Turquoise */
+    --accent: 191 166 255; /* Silver / Platinum */
+    --primary-foreground: 8 26 40;
+    --border: 100 179 231;
     --danger: 255 50 100;
   }
 
   body {
     @apply bg-background text-foreground font-sans antialiased overflow-x-hidden;
     /* Cinematic Background: Deep dark space with a vignette and subtle animated grid */
-    background: radial-gradient(circle at center, transparent 0%, #000 100%),
+    background: radial-gradient(ellipse at 12% 0%, #20375d 0%, transparent 52%),
+                radial-gradient(ellipse at 98% 95%, #33295a 0%, transparent 48%),
                 linear-gradient(rgba(0, 150, 255, 0.05) 1px, transparent 1px),
                 linear-gradient(90deg, rgba(0, 150, 255, 0.05) 1px, transparent 1px);
-    background-size: 100% 100%, 40px 40px, 40px 40px;
-    background-color: #02050a;
+    background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    background-color: #101a31;
     background-attachment: fixed;
-    text-shadow: 0 0 2px rgba(255,255,255,0.1); /* Very subtle text shadow */
+    text-shadow: none; /* Very subtle text shadow */
   }
 
   /* Custom scrollbar for webkit - Neon style */
@@ -46,10 +47,11 @@
 @layer components {
   /* Ghost & Cinematic Glass Panel */
   .glass-panel {
-    @apply bg-black/40 backdrop-blur-3xl border border-primary/40 rounded-3xl relative overflow-hidden;
+    @apply backdrop-blur-xl border border-primary/50 rounded-2xl relative overflow-hidden;
+    background: linear-gradient(145deg, rgb(var(--surface)/.96), rgb(var(--background)/.98));
     box-shadow: 
-      0 0 30px -5px rgba(0, 150, 255, 0.3),
-      inset 0 0 20px rgba(0, 150, 255, 0.1);
+      0 12px 30px -12px rgb(var(--primary)/.32),
+      inset 0 1px 0 rgb(var(--primary)/.18);
   }
   
   .glass-panel::before {
@@ -110,3 +112,39 @@
 }
 
 .msb-public-assist {border:1px solid rgb(var(--primary)/.3);border-radius:12px;padding:12px;font-size:13px;background:rgba(0,0,0,.4)}.msb-public-assist summary{cursor:pointer;color:rgb(var(--secondary));font-weight:700}.msb-public-assist p,.msb-public-assist label{display:block;color:rgb(var(--foreground)/.8);margin:8px 0}.msb-public-assist textarea,.msb-public-assist pre{display:block;width:100%;padding:10px;border:1px solid rgb(var(--primary)/.4);border-radius:8px;background:rgba(0,0,0,.6);color:rgb(var(--foreground));box-sizing:border-box}.msb-public-assist button{background:rgb(var(--primary)/.15);border:1px solid rgb(var(--primary)/.6);color:rgb(var(--foreground));border-radius:8px;padding:10px 14px;margin:6px 0}.msb-public-assist button:disabled{opacity:.5}.msb-public-assist [hidden]{display:none!important}
+
+/* Forge identity: bright cyan, mint and violet on readable ink surfaces. */
+:root { color-scheme: dark; }
+.forge-shell { min-height: 100dvh; height: 100dvh; }
+.forge-shell aside { background: linear-gradient(180deg,#1b3150ec,#14213bea); }
+.forge-shell header.forge-mobile-top,.forge-mobile-nav,.forge-mobile-drawer { background: #192b47f5; }
+.forge-ambient { background: radial-gradient(ellipse at 25% 15%,#32caff14,transparent 58%),radial-gradient(ellipse at 96% 72%,#b097ff17,transparent 48%); animation: forge-breathe 12s ease-in-out infinite alternate; }
+@keyframes forge-breathe { from { opacity:.62 } to {opacity:1} }
+.forge-shell :is(input,textarea,select):not([type=checkbox]):not([type=radio]):not([type=range]) { color:rgb(var(--foreground)); background-color:#101e36; border-color:#4b88b9; font-size:14px; }
+.forge-shell :is(input,textarea)::placeholder { color:#b3c9df; opacity:1; }
+.forge-shell :is(button,input,textarea,select,summary,a):focus-visible { outline:2px solid rgb(var(--secondary)); outline-offset:3px; }
+.forge-shell :is(.text-primary\/60,.text-primary\/70,.text-primary\/80) {color:rgb(var(--primary));}
+.forge-shell :is(.text-secondary\/60,.text-secondary\/70,.text-secondary\/80) {color:rgb(var(--secondary));}
+.forge-shell :is(.text-foreground\/40,.text-foreground\/50,.text-foreground\/60,.text-foreground\/70) {color:rgb(var(--foreground)/.86);}
+.forge-shell :is(.bg-black,.bg-black\/40,.bg-black\/50,.bg-black\/60,.bg-black\/80,.bg-black\/90,.bg-black\/95) {background-color:rgb(var(--background)/.86);}
+.forge-shell .forge-compile { background:linear-gradient(115deg,#64e0ff,#55f2c6); color:#102537; box-shadow:0 6px 24px #48d3ff40; }
+.forge-shell .forge-compile:hover { box-shadow:0 6px 30px #48d3ff70; color:#102537; }
+.forge-shell .forge-compile:disabled {background:#29425e;color:#bcd3e8;box-shadow:none;}
+.forge-shell .forge-empty { background:radial-gradient(ellipse at 50% 35%,#283e61 0%,#1d2947 44%,#142139 85%); }
+.forge-shell .forge-empty-mark { background:linear-gradient(140deg,#214763,#3a3165); border-color:#82ebd9; box-shadow:0 0 26px #3ef4c53b,inset 0 0 22px #bda6ff25; }
+.msb-public-assist {background:rgb(var(--surface)/.92);border-color:rgb(var(--primary)/.6);}
+.msb-public-assist textarea,.msb-public-assist pre {background:rgb(var(--background));}
+html[data-theme=light] {color-scheme:light;--background:226 238 249;--foreground:19 41 65;--surface:250 252 255;--surface-highlight:215 232 247;--primary:0 91 143;--secondary:0 102 83;--accent:96 55 155;--primary-foreground:255 255 255;--border:68 111 153; }
+html[data-theme=light] body {background:radial-gradient(ellipse at top left,#c8e8f3,transparent 65%),#e2eef9;}
+html[data-theme=light] .forge-shell :is(aside,.forge-mobile-top,.forge-mobile-nav,.forge-mobile-drawer,.forge-empty,.forge-empty-mark) {background:rgb(var(--surface));}
+html[data-theme=light] .forge-shell :is(.text-white,.hover\:text-white:hover) {color:rgb(var(--foreground));}
+html[data-theme=light] .forge-shell :is(input,textarea,select):not([type=checkbox]):not([type=radio]):not([type=range]) {background:#f5faff;color:#142a40;}
+html[data-theme=light] .forge-shell :is(input,textarea)::placeholder {color:#496881;}
+html[data-theme=light] .neon-text,html[data-theme=light] .neon-text-secondary {text-shadow:none;}
+.forge-shell .forge-mobile-nav {padding-bottom:env(safe-area-inset-bottom);height:calc(4rem + env(safe-area-inset-bottom));}
+.forge-shell header.forge-mobile-top {padding-top:calc(.75rem + env(safe-area-inset-top));}
+@media (max-width:767px){.forge-shell .forge-page {padding-bottom:calc(5.5rem + env(safe-area-inset-bottom));}.forge-shell .forge-empty {min-height:260px;padding:24px 16px;text-align:center;}.forge-shell .forge-empty-mark {padding:20px;}.forge-shell .forge-studio {gap:18px;}.forge-shell .glass-panel {max-width:100%;}.forge-shell .forge-compile {width:100%;min-height:44px;}}
+@media (prefers-reduced-motion:reduce){.forge-shell *, .forge-shell *::before,.forge-shell *::after {animation-duration:.01ms!important;transition-duration:.01ms!important;}}
+
+.forge-shell .forge-examples button {min-height:32px;text-align:left;}
+@media (max-width:767px){.forge-shell .forge-studio .glass-panel {padding:18px;}.forge-shell .forge-examples button {padding:6px 8px;}.forge-shell .forge-pipeline {margin-top:0;}.forge-shell .forge-compile {width:auto;align-self:stretch;}}

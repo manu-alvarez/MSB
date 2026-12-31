@@ -54,16 +54,16 @@ export function Shell({ route, renderView }: ShellProps): JSX.Element {
   };
 
   return (
-    <div className="flex flex-col md:flex-row w-screen h-screen overflow-hidden bg-transparent text-foreground selection:bg-primary/50 relative">
+    <div className="forge-shell flex flex-col md:flex-row w-full h-screen overflow-hidden bg-transparent text-foreground selection:bg-primary/50 relative">
       {/* Cinematic Vignette */}
-      <div className="absolute inset-0 pointer-events-none z-50 bg-[radial-gradient(circle_at_center,transparent_0%,rgba(0,0,0,0.8)_100%)] mix-blend-multiply" />
+      <div className="forge-ambient absolute inset-0 pointer-events-none z-0" />
       
       {/* Floating Ghost Elements */}
-      <div className="absolute top-20 left-[20%] w-64 h-64 bg-primary/20 rounded-full blur-[100px] animate-pulse-glow pointer-events-none" />
-      <div className="absolute bottom-20 right-[20%] w-80 h-80 bg-secondary/20 rounded-full blur-[120px] animate-pulse-glow pointer-events-none" style={{ animationDelay: '1s' }} />
+      <div className="absolute top-20 left-[20%] w-64 h-64 bg-primary/10 rounded-full blur-[100px] pointer-events-none" />
+      <div className="absolute bottom-20 right-[20%] w-80 h-80 bg-accent/15 rounded-full blur-[120px] pointer-events-none" style={{ animationDelay: '1s' }} />
 
       {/* MOBILE TOP BAR (Hidden on Desktop) */}
-      <header className="flex md:hidden items-center justify-between px-4 py-3 bg-black/80 backdrop-blur-2xl border-b border-primary/30 z-30 flex-shrink-0">
+      <header className="forge-mobile-top flex md:hidden items-center justify-between px-4 py-3 bg-black/80 backdrop-blur-2xl border-b border-primary/30 z-30 flex-shrink-0">
         <div className="flex items-center gap-2.5" onClick={() => handleNav('studio')}>
           <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-black border border-primary text-primary font-mono font-bold text-sm shadow-[0_0_10px_rgba(0,255,255,0.6)]">
             »_
@@ -83,7 +83,8 @@ export function Shell({ route, renderView }: ShellProps): JSX.Element {
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-2 rounded-lg text-primary border border-primary/30 bg-primary/10 shadow-[0_0_10px_rgba(0,255,255,0.2)]"
-            aria-label="Abrir Menú"
+            aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
+            aria-expanded={mobileMenuOpen}
           >
             <Icon name={mobileMenuOpen ? 'close' : 'menu'} size={20} />
           </button>
@@ -98,9 +99,10 @@ export function Shell({ route, renderView }: ShellProps): JSX.Element {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -300 }}
             transition={{ type: "spring", stiffness: 350, damping: 30 }}
-            className="fixed inset-0 z-40 md:hidden bg-black/95 backdrop-blur-3xl flex flex-col p-6 pt-20"
+            className="forge-mobile-drawer fixed inset-0 z-40 md:hidden bg-black/95 backdrop-blur-3xl flex flex-col p-6 pt-6"
           >
-            <nav className="flex-1 space-y-3">
+            <button type="button" className="self-end p-3 mb-4 rounded-lg border border-primary/40 text-primary" onClick={() => setMobileMenuOpen(false)} aria-label="Cerrar menú"><Icon name="close" size={22} /></button>
+            <nav className="flex-1 space-y-3 overflow-y-auto min-h-0">
               {NAV.map((n) => {
                 const active = route.view === n.id;
                 return (
@@ -130,7 +132,7 @@ export function Shell({ route, renderView }: ShellProps): JSX.Element {
       </AnimatePresence>
 
       {/* DESKTOP ASIDE (Hidden on Mobile) */}
-      <aside className="hidden md:flex flex-col w-[260px] flex-shrink-0 bg-black/60 backdrop-blur-2xl border-r border-primary/30 shadow-[4px_0_40px_rgba(0,255,255,0.1)] z-20 animate-float-slow">
+      <aside className="hidden md:flex flex-col w-[260px] flex-shrink-0 bg-black/60 backdrop-blur-2xl border-r border-primary/30 shadow-[4px_0_40px_rgba(0,255,255,0.1)] z-20">
         <div className="flex items-center gap-3 p-6 mb-2">
           <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-black border border-primary text-primary font-mono font-bold shadow-[0_0_15px_rgba(0,255,255,0.6),inset_0_0_10px_rgba(0,255,255,0.4)] neon-text">
             »_
@@ -200,14 +202,14 @@ export function Shell({ route, renderView }: ShellProps): JSX.Element {
         <AnimatePresence mode="wait">
           <motion.div
             key={route.view}
-            initial={{ opacity: 0, scale: 0.95, filter: 'blur(20px)' }}
-            animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, scale: 1.05, filter: 'blur(20px)' }}
-            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-            className="flex flex-col flex-1 h-full w-full overflow-y-auto custom-scrollbar p-4 sm:p-6 lg:p-10 pb-24 md:pb-10"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="forge-page flex flex-col flex-1 h-full w-full overflow-y-auto custom-scrollbar p-4 sm:p-6 lg:p-10 pb-24 md:pb-10"
           >
             {route.view !== 'studio' && (
-              <header className="mb-6 sm:mb-8 animate-float-fast">
+              <header className="mb-6 sm:mb-8">
                 <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-white mb-2 neon-text">{titles[route.view][0]}</h1>
                 <p className="text-primary/80 text-sm sm:text-lg max-w-2xl leading-relaxed neon-text-secondary">{titles[route.view][1]}</p>
               </header>
@@ -221,7 +223,7 @@ export function Shell({ route, renderView }: ShellProps): JSX.Element {
       </main>
 
       {/* MOBILE BOTTOM NAVIGATION BAR */}
-      <nav className="flex md:hidden items-center justify-around fixed bottom-0 left-0 right-0 h-16 bg-black/90 backdrop-blur-2xl border-t border-primary/30 z-30 px-2 shadow-[0_-5px_20px_rgba(0,0,0,0.8)]">
+      <nav className="forge-mobile-nav flex md:hidden items-center justify-around fixed bottom-0 left-0 right-0 h-16 bg-black/90 backdrop-blur-2xl border-t border-primary/30 z-30 px-2 shadow-[0_-5px_20px_rgba(0,0,0,0.8)]">
         {[NAV[0], NAV[1], NAV[2], NAV[4]].map((n) => {
           const active = route.view === n.id;
           return (

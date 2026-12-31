@@ -62,14 +62,14 @@ function Pipeline({ phase }: { phase: Phase }): JSX.Element {
 
   return (
     <>
-    <div className="flex w-full items-center justify-between mt-4 md:mt-6 mb-2 md:mb-4" aria-label="Progreso del compilador cognitivo">
+    <div className="forge-pipeline grid grid-cols-5 w-full items-start mt-4 mb-2" aria-label="Progreso del compilador cognitivo">
       {PIPE_STEPS.map((label, i) => {
         const isPast = i < activeIdx || phase === 'ready';
         const isActive = i === activeIdx;
         
         return (
-          <div key={label} className="flex flex-1 items-center last:flex-none">
-            <div className="flex flex-col items-center gap-2 relative z-10">
+          <div key={label} className="relative flex min-w-0 flex-col items-center">
+            <div className="flex flex-col min-w-0 w-full items-center gap-2 relative z-10">
               <motion.div 
                 initial={false}
                 animate={{ 
@@ -85,14 +85,14 @@ function Pipeline({ phase }: { phase: Phase }): JSX.Element {
                 {isPast ? <Icon name="check" size={10} /> : i + 1}
               </motion.div>
               <span className={cn(
-                "hidden md:block absolute top-8 w-24 text-center text-[10px] font-bold uppercase tracking-wider transition-colors duration-300",
-                isPast || isActive ? "text-primary neon-text" : "text-foreground/30"
+                "hidden md:block min-w-0 w-full px-0.5 text-center text-[9px] font-semibold uppercase leading-tight transition-colors duration-300",
+                isPast || isActive ? "text-primary neon-text" : "text-foreground/70"
               )}>
                 {label}
               </span>
             </div>
             {i < PIPE_STEPS.length - 1 && (
-              <div className="flex-1 h-[2px] mx-2 bg-black/50 overflow-hidden relative border border-white/5">
+              <div className="absolute top-3 left-[calc(50%+14px)] w-[calc(100%-28px)] h-[2px] bg-primary/20 overflow-hidden">
                 <motion.div 
                   initial={false}
                   animate={{ scaleX: isPast ? 1 : 0 }}
@@ -236,10 +236,10 @@ export function Studio(): JSX.Element {
 
 
   return (
-    <div className="flex flex-col gap-8 w-full max-w-6xl mx-auto pb-12 relative z-10">
+    <div className="forge-studio flex flex-col gap-8 w-full max-w-6xl mx-auto pb-12 relative z-10">
       <div className="flex flex-col xl:flex-row gap-8 w-full">
         {/* Lado Izquierdo: Input */}
-        <section className="flex flex-col flex-1 gap-4 xl:max-w-[480px]">
+        <section className="flex flex-col flex-1 min-w-0 gap-4 xl:max-w-[480px]">
           <div className="glass-panel p-6 shadow-glow">
             <h3 className="text-2xl font-black tracking-tighter mb-1 text-white neon-text uppercase">Directiva Cognitiva</h3>
             <p className="text-xs text-primary/70 mb-6 font-mono tracking-tight uppercase">Ingresa tu requerimiento. El motor lo compilará en un prompt determinista.</p>
@@ -258,17 +258,37 @@ export function Studio(): JSX.Element {
               />
             </div>
             
-            <div className="flex flex-wrap gap-2 mb-6">
+            <div className="forge-examples grid grid-cols-2 gap-2 mb-4">
               {SAMPLES.map((s, i) => (
                 <button 
                   key={i} 
-                  className="px-3 py-1.5 text-[10px] font-mono uppercase bg-black/40 hover:bg-primary/20 border border-primary/20 hover:border-primary rounded-lg text-primary/60 hover:text-primary transition-all truncate max-w-[180px] shadow-[0_0_10px_rgba(0,255,255,0.1)] hover:shadow-[0_0_15px_rgba(0,255,255,0.4)]" 
+                  className="px-3 py-1.5 text-[11px] font-mono uppercase bg-black/40 hover:bg-primary/20 border border-primary/20 hover:border-primary rounded-lg text-primary/60 hover:text-primary transition-all truncate min-w-0 max-w-full shadow-[0_0_10px_rgba(0,255,255,0.1)] hover:shadow-[0_0_15px_rgba(0,255,255,0.4)]"
                   onClick={() => setDirective(s)} 
                   title={s}
                 >
                   {s.split(' ').slice(0, 4).join(' ')}…
                 </button>
               ))}
+            </div>
+
+            <div className="flex flex-col sm:flex-row flex-wrap items-center gap-3 py-3 mb-4 border-y border-primary/20">
+              <button
+                className={cn(
+                  "forge-compile relative flex items-center justify-center gap-2 px-6 py-3 font-black text-sm uppercase tracking-widest rounded-xl overflow-hidden transition-all duration-300",
+                  phase === 'compiling' ? "opacity-50 cursor-not-allowed bg-black text-primary border border-primary" : "bg-primary text-black hover:bg-white hover:text-primary hover:shadow-[0_0_30px_rgba(0,255,255,1)] shadow-[0_0_20px_rgba(0,255,255,0.6)]"
+                )}
+                onClick={() => void doCompile()}
+                disabled={phase === 'compiling'}
+              >
+                {phase === 'compiling' ? <Spinner /> : <Icon name="bolt" size={16} />}
+                Compilar
+              </button>
+
+              <div className="flex flex-col ml-auto text-right mt-2 sm:mt-0">
+                <span className="text-xs text-primary font-mono tracking-wider neon-text">
+                  {directive ? `≈${estimateTokens(directive)} TOKENS` : 'ESPERANDO INPUT'}
+                </span>
+              </div>
             </div>
 
             <details className="group mb-4 bg-black/40 border border-primary/20 rounded-xl overflow-hidden [&_summary::-webkit-details-marker]:hidden shadow-[0_0_15px_rgba(0,255,255,0.1)]">
@@ -375,36 +395,17 @@ export function Studio(): JSX.Element {
               </div>
             </details>
 
-            <div className="pt-10 pb-6">
+            <div className="pt-4 pb-4">
               <Pipeline phase={phase} />
             </div>
 
-            <div className="flex flex-col sm:flex-row flex-wrap items-center gap-4 pt-6 border-t border-primary/20">
-              <button 
-                className={cn(
-                  "relative flex items-center justify-center gap-2 px-6 py-3 font-black text-sm uppercase tracking-widest rounded-xl overflow-hidden transition-all duration-300",
-                  phase === 'compiling' ? "opacity-50 cursor-not-allowed bg-black text-primary border border-primary" : "bg-primary text-black hover:bg-white hover:text-primary hover:shadow-[0_0_30px_rgba(0,255,255,1)] shadow-[0_0_20px_rgba(0,255,255,0.6)]"
-                )}
-                onClick={() => void doCompile()} 
-                disabled={phase === 'compiling'}
-              >
-                {phase === 'compiling' ? <Spinner /> : <Icon name="bolt" size={16} />}
-                Compilar
-              </button>
-              
-              <div className="flex flex-col ml-auto text-right mt-2 sm:mt-0">
-                <span className="text-xs text-primary font-mono tracking-wider neon-text">
-                  {directive ? `≈${estimateTokens(directive)} TOKENS` : 'ESPERANDO INPUT'}
-                </span>
-              </div>
-            </div>
             <SessionProvider config={sessionProvider} onChange={setSessionProvider}/>
             {!sessionProvider?<div ref={assistHost} className="mt-4"/>:<Btn onClick={()=>void doMaestro()} disabled={maestroBusy||!canUseProvider(sessionProvider)||directive.trim().length<3}>{maestroBusy?'Consultando…':'Ejecutar Maestro con proveedor seleccionado'}</Btn>}
           </div>
         </section>
 
         {/* Lado Derecho: Output / Visualización */}
-        <section className="flex flex-col flex-1 w-full xl:min-w-[50%] animate-float-slow" style={{ animationDelay: '0.5s' }}>
+        <section className="flex flex-col flex-1 min-w-0 w-full xl:min-w-[50%]" style={{ animationDelay: '0.5s' }}>
           <AnimatePresence mode="wait">
             {!artifact ? (
               <motion.div 
@@ -412,19 +413,19 @@ export function Studio(): JSX.Element {
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="glass-panel flex-1 flex flex-col items-center justify-center min-h-[500px] shadow-glow-lg border-secondary/30"
+                className="forge-empty glass-panel flex-1 flex flex-col items-center justify-center min-h-[500px] shadow-glow-lg border-secondary/30"
               >
-                <div className="p-8 bg-black/60 rounded-full border border-secondary/30 mb-6 shadow-[0_0_30px_rgba(255,0,255,0.3)_inset] animate-pulse-glow">
+                <div className="forge-empty-mark p-8 bg-black/60 rounded-full border border-secondary/30 mb-6 shadow-[0_0_30px_rgba(255,0,255,0.3)_inset]">
                   <Icon name="sparkles" size={56} className="text-secondary" />
                 </div>
                 <h3 className="text-3xl font-black mb-2 text-white neon-text uppercase tracking-tighter">Pizarrón Cognitivo</h3>
-                <p className="text-secondary/70 text-sm max-w-sm text-center font-mono uppercase tracking-widest">El ghost in the machine espera tu directiva. Renderizado estocástico inactivo.</p>
+                <p className="text-secondary/70 text-sm max-w-sm text-center font-mono uppercase tracking-widest">Tu prompt compilado, preparado para revisar, copiar y exportar.</p>
               </motion.div>
             ) : (
               <motion.div 
                 key="artifact"
-                initial={{ opacity: 0, x: 20, filter: 'blur(10px)' }}
-                animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+                initial={{ opacity: 0, x: 8 }}
+                animate={{ opacity: 1, x: 0 }}
                 className="glass-panel flex flex-col flex-1 overflow-hidden shadow-glow-lg border-primary/50"
               >
                 <div className="p-6 md:p-8 border-b border-primary/30 bg-black/60 backdrop-blur-xl relative">
