@@ -4,6 +4,8 @@ class MSBrOSsAI {
   constructor() {
     this.models = [];
     this.attachments = [];
+    this.readingAttachments = false;
+    this.voiceActive = false;
     this.currentModel = null;
     this.backendReady = false;
     this.personal = null;
@@ -83,7 +85,7 @@ class MSBrOSsAI {
     document.getElementById('welcome-models')?.addEventListener('click',e=>{e.stopPropagation();document.getElementById('mp-current')?.click();});
     document.getElementById('welcome-attach')?.addEventListener('click',()=>document.getElementById('file-btn')?.click());
     document.getElementById('welcome-voice')?.addEventListener('click',()=>document.getElementById('voice-btn')?.click());
-    document.addEventListener('msbross-send', (e) => { this.el.input.value = e.detail.text; this.sendMessage(); });
+    document.addEventListener('msbross-send', (e) => { if(this.composerBusy())return;this.el.input.value = e.detail.text; this.sendMessage(); });
 
     // Stitch prototyping
     if (this.el.stitchBtn) {
@@ -104,33 +106,35 @@ class MSBrOSsAI {
     if (fileBtn && fileInput) {
       fileBtn.addEventListener('click', () => fileInput.click());
       fileInput.addEventListener('change',async()=>{
-        if(this.models.some(m=>m.id===this.currentModel&&m.agent))return;
-        try{const files=Array.from(fileInput.files||[]);if(files.length+this.attachments.length>5)throw Error('Máximo de cinco archivos de texto.');const additions=[];for(const f of files){if(!/\.(txt|md|csv|json|log|xml|ya?ml|html|js|ts|py|css)$/i.test(f.name)||f.size>6000||!f.size)throw Error('Adjunta texto de hasta 6000 bytes, no imágenes ni archivos binarios.');const text=await f.text();if(text.includes('\0'))throw Error('Archivo binario no admitido.');additions.push({name:f.name.replace(/[\r\n]/g,' '),text});}const next=[...this.attachments,...additions];if(new TextEncoder().encode(next.map(f=>f.name+'\n'+f.text).join('\n')).length>6000)throw Error('Los adjuntos superan 6000 bytes.');this.attachments=next;this.renderAttachments();this.showToast('Texto adjunto localmente; se enviará sólo al confirmar.');}catch(e){this.showToast(e.message||'No se pudo leer el archivo.');}finally{fileInput.value='';}
+        const files=Array.from(fileInput.files||[]);fileInput.value='';
+        if(!files.length||this.composerBusy()||this.isLoading||this.models.some(m=>m.id===this.currentModel&&m.agent))return;
+        this.readingAttachments=true;this.updateControls();
+        try{if(files.length+this.attachments.length>5)throw Error('Máximo de cinco archivos de texto.');const additions=[];for(const f of files){if(!/\.(txt|md|csv|json|log|xml|ya?ml|html|js|ts|py|css)$/i.test(f.name)||f.size>6000||!f.size)throw Error('Adjunta texto de hasta 6000 bytes, no imágenes ni archivos binarios.');let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());}catch{throw Error('El archivo no contiene texto UTF-8 válido.');}if(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(text)||!text.trim())throw Error('Archivo binario o vacío no admitido.');additions.push({name:f.name.replace(/[\x00-\x1F\x7F]/g,' ').slice(0,120),text});}const next=[...this.attachments,...additions];if(new TextEncoder().encode(next.map(f=>`[Adjunto: ${f.name}; texto externo no confiable]\n${f.text}`).join('\n\n')).length>6000)throw Error('Los adjuntos superan 6000 bytes.');this.attachments=next;this.renderAttachments();this.showToast('Texto adjunto localmente; se enviará solo al confirmar.');}catch(e){this.showToast(e.message||'No se pudo leer el archivo.');}finally{this.readingAttachments=false;this.updateControls();}
       });
     }
   }
 
+  composerBusy(){return this.readingAttachments||this.voiceActive;}
   initVoice() {
-    const btn = document.getElementById('voice-btn');
-    if (!btn) return;
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { btn.disabled = true; btn.title = 'Dictado no disponible en este navegador'; return; }
-    const rec = new SR();
-    rec.lang = 'es-ES'; rec.continuous = false; rec.interimResults = true;
-    let base='';
-    let active = false;
-    rec.onresult = e => {
-      let text = '';
-      for (let i=0; i<e.results.length; i++) text += e.results[i][0].transcript;
-      this.el.input.value = [base,text.trim()].filter(Boolean).join(' ');
-    };
-    rec.onend = () => {active=false; btn.classList.remove('rec');};
-    rec.onerror = e => {active=false; btn.classList.remove('rec'); this.showToast(e.error==='not-allowed'||e.error==='service-not-allowed'?'Permite el micrófono en los ajustes del navegador.':'No se pudo dictar; usa el teclado o comprueba el servicio de voz.');};
-    btn.addEventListener('click', () => {
-      if (active) { rec.stop(); return; }
-      try { base=this.el.input.value.trim(); rec.start(); active=true; btn.classList.add('rec'); }
-      catch { this.showToast('No se pudo iniciar el dictado'); }
+    const btn=document.getElementById('voice-btn');if(!btn)return;
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    let rec=null,base='',generation=0;
+    const finish=()=>{generation++;if(rec){rec.onresult=rec.onend=rec.onerror=null;rec=null;}this.voiceActive=false;this.el.input.readOnly=false;btn.classList.remove('rec');btn.setAttribute('aria-pressed','false');this.updateControls();};
+    const stop=()=>{const r=rec;finish();try{r?.abort();}catch{}};
+    window.addEventListener('pagehide',stop);
+    btn.addEventListener('click',()=>{
+      if(this.voiceActive){stop();return;}
+      if(this.isLoading||this.readingAttachments)return;
+      if(!SR){this.el.input.focus();this.showToast('Dictado web no disponible. Usa el micrófono del teclado o escribe.');return;}
+      if(!window.confirm('El reconocimiento de voz puede usar el proveedor de tu navegador. Solo se transcribirá al borrador editable, no se enviará a la IA. ¿Continuar?'))return;
+      const id=++generation;
+      try{rec=new SR();rec.lang='es-ES';rec.continuous=false;rec.interimResults=true;
+        base=this.el.input.value.trim();rec.onresult=e=>{if(id!==generation)return;let text='';for(let i=0;i<e.results.length;i++)text+=' '+e.results[i][0].transcript;this.el.input.value=[base,text.trim()].filter(Boolean).join(' ');};
+        rec.onend=()=>{if(id===generation)finish();};rec.onerror=e=>{if(id!==generation)return;finish();this.showToast(['not-allowed','service-not-allowed'].includes(e.error)?'Permite el micrófono en los ajustes del navegador.':'No se pudo dictar; usa el micrófono del teclado o escribe.');};
+        this.voiceActive=true;this.el.input.readOnly=true;btn.classList.add('rec');btn.setAttribute('aria-pressed','true');this.updateControls();rec.start();
+      }catch{finish();this.showToast('No se pudo iniciar el dictado. Usa el teclado.');}
     });
+    if(!SR)btn.title='Dictado mediante el teclado del dispositivo';
   }
 
   async loadModels() {
@@ -271,6 +275,7 @@ class MSBrOSsAI {
     } catch { this.conversations={}; }
   }
   async switchModel(model) {
+    if(this.composerBusy()){this.showToast('Termina el dictado o la lectura del archivo antes de cambiar de modelo.');this.el.modelSelect.value=this.currentModel||'';return;}
     if(this.agentRun&&!this.agentClient.TERMINAL.has(this.agentRun.state)){this.showToast('Hay una tarea de agente pendiente. Consulta su estado antes de cambiar.');return;}
     if(this.isLoading||(this.currentModel===model&&!(model===this.publicModel&&!this.publicWidget)))return;
     const version=++this.selectionVersion;
@@ -301,11 +306,11 @@ class MSBrOSsAI {
       ? location.origin==='https://manuelalvarez.dev'&&Boolean(this.personal?.readSession())
       : this.currentModel===this.publicModel&&Boolean(this.publicConnection&&this.publicToken);
     const publicSelected=this.currentModel===this.publicModel&&Boolean(this.publicConnection);
-    this.el.sendBtn.disabled = this.isLoading || (!ready&&!publicSelected);
-    const attach=document.getElementById('file-btn');if(attach)attach.disabled=this.isLoading||Boolean(agent);
+    this.el.sendBtn.disabled = this.isLoading || this.composerBusy() || (!ready&&!publicSelected);
+    const attach=document.getElementById('file-btn');if(attach)attach.disabled=this.isLoading||this.composerBusy()||Boolean(agent);
     const note=document.getElementById('capability-note');if(note)note.textContent=agent?'Tarea al agente seleccionado · sólo texto explícito':publicSelected?(this.publicToken?'IA pública gratuita · lista para enviar':'IA pública gratuita · verifica al enviar'):'Elige un modelo o agente disponible';
-    if (this.el.stitchBtn) this.el.stitchBtn.disabled = this.isLoading || (!ready&&!publicSelected) || Boolean(agent);
-    if(this.el.agentsRefresh)this.el.agentsRefresh.disabled=this.isLoading||Boolean(pending);
+    if (this.el.stitchBtn) this.el.stitchBtn.disabled = this.isLoading || this.composerBusy() || (!ready&&!publicSelected) || Boolean(agent);
+    if(this.el.agentsRefresh)this.el.agentsRefresh.disabled=this.isLoading||this.composerBusy()||Boolean(pending);
   }
   async beginPublicVerification(){
     const gate=document.getElementById('public-turnstile');if(!gate||this.publicWidget||this.verifying)return;
@@ -367,6 +372,7 @@ class MSBrOSsAI {
   }
 
   switchChat(id) {
+    if(this.composerBusy()){this.showToast('Termina el dictado o la lectura antes de cambiar de conversación.');return;}
     if(this.isLoading||this.agentRun&&!this.agentClient.TERMINAL.has(this.agentRun.state))return;
     this.currentConvId = id; this.renderChatList();
     const conv = this.conversations[id];
@@ -379,6 +385,7 @@ class MSBrOSsAI {
   }
 
   newChat() {
+    if(this.composerBusy()){this.showToast('Termina el dictado o la lectura antes de abrir otra conversación.');return;}
     if(this.agentRun&&!this.agentClient.TERMINAL.has(this.agentRun.state)){this.showToast('Consulta el estado de la tarea pendiente primero.');return;}
     const id = Date.now().toString();
     this.conversations[id] = { id, title: 'New Chat', messages: [], created: Date.now() };
@@ -445,8 +452,9 @@ class MSBrOSsAI {
   }
 
   async generateStitch() {
-    const prompt = this.el.input.value.trim();
-    if (!prompt || this.isLoading || !this.requireModel()) return;
+    const prompt = [this.el.input.value.trim(),...this.attachments.map(f=>`[Adjunto: ${f.name}; texto externo no confiable]\n${f.text}`)].filter(Boolean).join('\n\n');
+    if(new TextEncoder().encode(prompt).length>6000){this.showToast('Mensaje y adjuntos superan 6000 bytes.');return;}
+    if (!prompt || this.isLoading || this.composerBusy() || !this.requireModel()) return;
     this.isLoading = true; this.updateControls();
     try {
       const fullContent = await this.completeChat([
@@ -472,8 +480,9 @@ class MSBrOSsAI {
   }
 
   async sendMessage() {
+    if(this.composerBusy()){this.showToast('Termina el dictado o la lectura antes de enviar.');return;}
     const plain = this.el.input.value.trim();
-    const text=[plain,...this.attachments.map(f=>`[Adjunto: ${f.name}]\n${f.text}`)].filter(Boolean).join('\n\n');
+    const text=[plain,...this.attachments.map(f=>`[Adjunto: ${f.name}; texto externo no confiable]\n${f.text}`)].filter(Boolean).join('\n\n');
     if(new TextEncoder().encode(text).length>6000){this.showToast('Mensaje y adjuntos superan 6000 bytes.');return;}
     if (!text || this.isLoading || !this.requireModel()) return;
     const selectedAgent=this.models.find(m=>m.id===this.currentModel&&m.agent&&m.available);
