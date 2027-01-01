@@ -18,7 +18,7 @@
   <link rel="manifest" href="manifest.json">
   
   <title>MSBrOSs Chat UI</title>
-  <link rel="stylesheet" href="styles.css?v=17">
+  <link rel="stylesheet" href="styles.css?v=18">
 </head>
 <body>
 
@@ -52,7 +52,7 @@
       <!-- Welcome Hero -->
       <div class="wc" id="wc">
         <h1>MSBrOSs</h1>
-        <p class="wc-sub">Conversa, dicta, adjunta texto o crea una interfaz.</p><div class="welcome-tools" aria-label="Herramientas disponibles"><button type="button" class="welcome-action" id="welcome-models">Modelos y agentes</button><button type="button" class="welcome-action" id="welcome-attach">Adjuntar texto</button><button type="button" class="welcome-action" id="welcome-voice">Dictado</button></div>
+        <p class="wc-sub">Chat conversacional · dictado, texto y prototipos. Para analizar PDF o DOCX utiliza JartosDTo.</p><div class="welcome-tools" aria-label="Herramientas disponibles"><button type="button" class="welcome-action" id="welcome-models">Modelos y agentes</button><button type="button" class="welcome-action" id="welcome-attach">Adjuntar texto</button><button type="button" class="welcome-action" id="welcome-voice">Dictado</button></div>
       </div>
 
       <!-- Chat Messages -->
@@ -62,7 +62,7 @@
       <div class="ia">
         <div class="ia-inner">
           <div class="ir">
-            <button class="ib" id="voice-btn" title="Dictar mensaje" aria-label="Dictar mensaje">🎙</button>
+            <button class="ib" id="voice-btn" title="Dictar mensaje" aria-label="Dictar mensaje" aria-pressed="false">🎙</button>
             <textarea id="ci" placeholder="Escribe tu mensaje…" rows="1"></textarea>
             <button class="ib" id="file-btn" title="Adjuntar texto" aria-label="Adjuntar texto">📎</button>
             <button class="ib stitch-btn" id="stitch-btn" title="Generar prototipo HTML local" aria-label="Generar prototipo HTML">&lt;/&gt;</button>
@@ -130,6 +130,6 @@
     animate();
   </script>
 
-  <script src="app.js?v=17"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>
