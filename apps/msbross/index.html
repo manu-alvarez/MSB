@@ -69,7 +69,7 @@
             <button id="sb" title="Enviar" disabled>➤</button>
             <input type="file" id="file-input" multiple accept=".txt,.md,.csv,.json,.log,.xml,.yaml,.yml,.html,.js,.ts,.py,.css" style="display:none">
           </div>
-          <button type="button" class="welcome-action search-trigger" id="web-search-btn" hidden>Buscar en la web</button><section class="chat-search-panel" id="web-search-panel" hidden aria-label="Búsqueda web"></section><div id="attachments" class="attachment-tray" hidden aria-live="polite"></div><p id="capability-note" class="capability-note" role="status">Comprobando recursos…</p><small id="connected-models" class="connected-models" aria-live="polite"></small><details class="capability-note"><summary>Conectar OpenRouter Free</summary><p>Clave propia de inferencia con límite de 0 USD, sólo en memoria.</p><input id="own-key" type="password" autocomplete="off" spellcheck="false" aria-label="Clave OpenRouter" placeholder="Clave propia"><button type="button" class="agent-refresh" id="own-key-verify">Verificar clave</button><button type="button" class="agent-refresh" id="own-key-clear" hidden>Desconectar</button><label id="own-next-wrap" hidden><input id="own-next" type="checkbox"> Usar mi clave en el próximo mensaje (sin historial)</label><p id="own-key-status" role="status"></p></details><div class="it">
+          <button type="button" class="welcome-action search-trigger" id="web-search-btn" hidden>Buscar en la web</button><section class="chat-search-panel" id="web-search-panel" hidden aria-label="Búsqueda web"></section><div id="attachments" class="attachment-tray" hidden aria-live="polite"></div><p id="capability-note" class="capability-note" role="status">Comprobando recursos…</p><small id="connected-models" class="connected-models" aria-live="polite"></small><label id="shared-gateway-choice" class="capability-note" hidden><input id="shared-gateway-opt" type="checkbox" checked> Gateway compartido · mensaje actual (sin historial ni archivos)</label><details class="capability-note"><summary>Conectar OpenRouter Free</summary><p>Clave propia de inferencia con límite de 0 USD, sólo en memoria.</p><input id="own-key" type="password" autocomplete="off" spellcheck="false" aria-label="Clave OpenRouter" placeholder="Clave propia"><button type="button" class="agent-refresh" id="own-key-verify">Verificar clave</button><button type="button" class="agent-refresh" id="own-key-clear" hidden>Desconectar</button><label id="own-next-wrap" hidden><input id="own-next" type="checkbox"> Usar mi clave en el próximo mensaje (sin historial)</label><p id="own-key-status" role="status"></p></details><div class="it">
             <div class="model-picker" id="model-picker">
               <button type="button" class="mp-current" id="mp-current" aria-expanded="false" aria-label="Elegir modelos y agentes">
                 <span class="mp-icon">⬡</span>
@@ -130,6 +130,6 @@
     animate();
   </script>
 
-  <script src="app.js?v=20"></script>
+  <script src="app.js?v=21"></script>
 </body>
 </html>

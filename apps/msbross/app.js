@@ -317,8 +317,8 @@ class MSBrOSsAI {
     const publicSelected=this.currentModel===this.publicModel&&Boolean(this.publicConnection);
     this.el.sendBtn.disabled = this.isLoading || this.composerBusy() || (!ready&&!publicSelected);
     const attach=document.getElementById('file-btn');if(attach)attach.disabled=this.isLoading||this.composerBusy()||Boolean(agent);
-    const note=document.getElementById('capability-note');const catalog=document.getElementById('connected-models');if(catalog){const list=[...(this.publicConnection?.models||[]),...(this.publicConnection?.backup?.models||[])];catalog.textContent=list.length?'Modelos Free verificados: '+[...new Set(list)].map(x=>x.replace(/^@cf\//,'')).join(' · '):'No hay motor Free disponible.';}if(note)note.textContent=agent?'Tarea al agente seleccionado · sólo texto explícito':publicSelected?(this.publicToken?(this.publicConnection.lastModel?'Modelo: '+this.publicConnection.lastModel:'IA Free · lista para enviar'):'IA Free · verifica al enviar'):'Elige un modelo o agente disponible';
-    this.refreshOwnKey?.();
+    const note=document.getElementById('capability-note');const catalog=document.getElementById('connected-models');if(catalog){const list=[...(this.publicConnection?.models||[]),...(this.publicConnection?.gatewayModels||[]),...(this.publicConnection?.backup?.models||[]),...(this.publicConnection?.backup?.gatewayModels||[])];catalog.textContent=list.length?'Modelos Free verificados: '+[...new Set(list)].map(x=>x.replace(/^@cf\//,'')).join(' · '):'No hay motor Free disponible.';}if(note)note.textContent=agent?'Tarea al agente seleccionado · sólo texto explícito':publicSelected?(this.publicToken?(this.publicConnection.lastModel?'Modelo: '+this.publicConnection.lastModel:'IA Free · lista para enviar'):'IA Free · verifica al enviar'):'Elige un modelo o agente disponible';
+    this.refreshOwnKey?.();const gatewayChoice=document.getElementById('shared-gateway-choice');if(gatewayChoice){gatewayChoice.hidden=!publicSelected||!this.publicConnection?.gatewayModels?.length;document.getElementById('shared-gateway-opt').disabled=this.isLoading||this.composerBusy();}
     if(this.ownNext()&&note)note.textContent='Próximo mensaje con tu clave OpenRouter Free · sin historial';
     if (this.el.stitchBtn) this.el.stitchBtn.disabled = this.ownNext() || this.isLoading || this.composerBusy() || (!ready&&!publicSelected) || Boolean(agent);
     if(this.el.agentsRefresh)this.el.agentsRefresh.disabled=this.isLoading||this.composerBusy()||Boolean(pending);
@@ -351,16 +351,18 @@ class MSBrOSsAI {
     if(this.models.some(m=>m.id===this.currentModel&&m.agent))throw Error('Los agentes sólo reciben la tarea explícita.');
     if(this.currentModel===this.personalModel)return this.personalChat(messages);
     if(this.currentModel!==this.publicModel||!this.requireModel())throw Error('Modelo público no seleccionado.');
-    if(!window.confirm('Se enviará el texto y su contexto al motor gratuito de Cloudflare. No incluyas datos personales. ¿Continuar?'))throw Error('Envío cancelado.');
+    const sharedConsent=mode==='chat'&&this.attachments.length===0&&Boolean(this.publicConnection.gatewayModels?.length)&&document.getElementById('shared-gateway-opt')?.checked===true;
+    const disclosure=sharedConsent?'¿Enviar sólo el mensaje actual al Gateway compartido Free (cloud o local según disponibilidad), sin historial ni archivos? No incluyas datos personales o credenciales.':'Se enviará el texto y su contexto al motor gratuito de Cloudflare. No incluyas datos personales. ¿Continuar?';
+    if(!window.confirm(disclosure))throw Error('Envío cancelado.');
     const token=this.publicToken;this.publicToken='';this.updateControls();
     try{
-      return await this.publicClient.publicCompletion(this.publicConnection,{mode,messages:messages.filter(m=>m.role==='user'||m.role==='assistant'),turnstileToken:token,consent:true});
+      return await this.publicClient.publicCompletion(this.publicConnection,{mode,messages:messages.filter(m=>m.role==='user'||m.role==='assistant'),turnstileToken:token,consent:true,sharedConsent});
     }finally{this.publicWidget?.reset();}
   }
 
   async nextFreeEngine(error){
-    if(error?.status!==429||this.currentModel!==this.publicModel||this.publicConnection?.kind!=='primary')return false;
-    const next=await this.publicClient.connectShared({origin:location.origin});if(!next)return false;
+    if(error?.status!==429||this.currentModel!==this.publicModel)return false;
+    const next=this.publicConnection?.kind==='primary'?await this.publicClient.connectShared({origin:location.origin}):this.publicConnection?.backup;if(!next)return false;
     this.selectionVersion++;this.publicWidget?.remove();this.publicWidget=null;this.publicToken='';const gate=document.getElementById('public-turnstile');if(gate){gate.hidden=true;gate.replaceChildren();}
     this.publicConnection=next;const entry=this.models.find(m=>m.id===this.publicModel);if(entry)entry.name=next.modelName;this.rebuildModels();this.showToast('Cuota del primer motor agotada. Respaldo Free seleccionado; revisa y vuelve a enviar si quieres. No se repitió la consulta.');return true;
   }
