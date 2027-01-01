@@ -47,7 +47,7 @@ async function registerServiceWorker() {
   }
 
   try {
-    const reg = await navigator.serviceWorker.register('./sw.js?v=1.1.0', {
+    const reg = await navigator.serviceWorker.register('./sw.js?v=1.2.1', {
       scope: './',
       updateViaCache: 'none', // siempre ir a red para el SW
     });
@@ -390,7 +390,7 @@ async function init() {
     // 4.1 Setup navegación entre vistas (bug fix)
     UI.setupNavigation();
     const assistHost=document.getElementById('public-assist-host');
-    if(assistHost)mountPublicAssist(assistHost,{app:'multi-agent-orchestrator',getText:()=>document.getElementById('dashboardQueryInput').value});
+    if(assistHost)mountPublicAssist(assistHost,{app:'multi-agent-orchestrator',sharedEligible:true,getText:()=>document.getElementById('dashboardQueryInput').value});
     document.getElementById('export-active-plan')?.addEventListener('click',()=>{
       const wf=stateManager.getWorkflow(stateManager.getActiveWorkflowId());
       if(!wf?.proposal){UI.notify('Compila un plan primero','warning');return;}

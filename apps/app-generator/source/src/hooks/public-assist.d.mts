@@ -1,1 +1,1 @@
-export function mountPublicAssist(root: HTMLElement, config: {app:string,task?:string,getText:()=>string,onResult?:(r:{text:string,model:string})=>void,onBusy?:(busy:boolean)=>void,label?:string}):()=>void;
+export function mountPublicAssist(root: HTMLElement, config: {app:string,sharedEligible?:boolean,task?:string,getText:()=>string,onResult?:(r:{text:string,model:string})=>void,onBusy?:(busy:boolean)=>void,label?:string}):()=>void;

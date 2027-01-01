@@ -199,7 +199,7 @@ export function Studio(): JSX.Element {
   useEffect(()=>{
     const host=assistHost.current;
     if(!host||sessionProvider)return;
-    return mountPublicAssist(host,{app:'promptforge-studio',title:'Maestro (IA gratuita)',getText:()=>assistInput.current,onResult:data=>{
+    return mountPublicAssist(host,{app:'promptforge-studio',sharedEligible:true,title:'Maestro (IA gratuita)',getText:()=>assistInput.current,onResult:data=>{
       if(assistInput.current.trim().length>=3)setArtifact(compilePrompt({directive:assistInput.current,options:useSettings.getState().options}));
       setMaestroText(data.text);setTab('maestro');setPhase('ready');
     }});
