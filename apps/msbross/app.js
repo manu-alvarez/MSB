@@ -11,6 +11,7 @@ class MSBrOSsAI {
     this.personal = null;
     this.personalModel = 'personal/deepseek';
     this.publicModel = 'public/llama-3.3';
+    this.ownKey = ''; this.ownClient = null; this.ownChecking = false;
     this.publicConnection = null;
     this.publicClient = null;
     this.publicToken = '';
@@ -30,6 +31,7 @@ class MSBrOSsAI {
   async init() {
     this.cacheDOM();
     this.bindEvents();
+    this.bindOwnKey();
     await this.loadModels();
     this.loadCachedConversations();
     import('./chat-search-client.mjs').then(m=>m.connectSearch(document.getElementById('web-search-btn'),document.getElementById('web-search-panel'),source=>{if(this.models.some(m=>m.id===this.currentModel&&m.agent)){this.showToast('Elige un modelo de conversación antes de añadir una fuente.');return;}const text=`[Fuente web: ${source.url}]\n${source.title}\n${source.content.slice(0,1200)}`;const next=[this.el.input.value.trim(),text].filter(Boolean).join('\n\n');if(new TextEncoder().encode(next).length>6000){this.showToast('La fuente no cabe en el borrador.');return;}this.el.input.value=next;this.showToast('Fuente añadida al borrador, aún no enviada.');})).catch(()=>{});
@@ -137,6 +139,14 @@ class MSBrOSsAI {
     if(!SR)btn.title='Dictado mediante el teclado del dispositivo';
   }
 
+  bindOwnKey() {
+    const field=document.getElementById('own-key'),verify=document.getElementById('own-key-verify'),clear=document.getElementById('own-key-clear'),next=document.getElementById('own-next'),wrap=document.getElementById('own-next-wrap'),status=document.getElementById('own-key-status');
+    const refresh=()=>{wrap.hidden=!this.ownKey;clear.hidden=!this.ownKey;verify.disabled=this.ownChecking||this.isLoading;field.disabled=this.ownChecking||Boolean(this.ownKey)||this.isLoading;next.disabled=this.isLoading||this.ownChecking||this.currentModel===this.personalModel||this.models.some(m=>m.id===this.currentModel&&m.agent);};this.refreshOwnKey=refresh;
+    verify.addEventListener('click',async()=>{if(this.isLoading||this.ownChecking)return;const candidate=field.value.trim();field.value='';if(!window.confirm('¿Verificar esta clave directamente con OpenRouter? No se enviará ningún mensaje.'))return;this.ownChecking=true;refresh();try{this.ownClient=await import('./free-text.mjs');await this.ownClient.verifyFreeKey({key:candidate,consent:true});this.ownKey=candidate;status.textContent='Clave Free verificada. El motor compartido sigue siendo el predeterminado.';}catch(e){this.ownKey='';status.textContent=e.message;}finally{this.ownChecking=false;refresh();this.updateControls();}});
+    clear.addEventListener('click',()=>{if(this.isLoading||this.ownChecking)return;this.ownKey='';field.value='';next.checked=false;status.textContent='Clave desconectada.';refresh();this.updateControls();});
+    next.addEventListener('change',()=>this.updateControls());window.addEventListener('pagehide',()=>{this.ownKey='';field.value='';next.checked=false;});refresh();
+  }
+  ownNext(){return Boolean(this.ownKey&&this.ownClient&&document.getElementById('own-next')?.checked&&!this.models.some(m=>m.id===this.currentModel&&m.agent)&&this.currentModel!==this.personalModel);}
   async loadModels() {
     this.models = [];
     // Public gateway is separate from the owner-only connection, disabled until deployed.
@@ -277,6 +287,7 @@ class MSBrOSsAI {
     if(this.agentRun&&!this.agentClient.TERMINAL.has(this.agentRun.state)){this.showToast('Hay una tarea de agente pendiente. Consulta su estado antes de cambiar.');return;}
     if(this.isLoading||(this.currentModel===model&&!(model===this.publicModel&&!this.publicWidget)))return;
     const version=++this.selectionVersion;
+    document.getElementById('own-next').checked=false;
     this.publicWidget?.remove();this.publicWidget=null;this.publicToken='';
     const gate=document.getElementById('public-turnstile');
     if(gate){gate.hidden=true;gate.replaceChildren();}
@@ -300,14 +311,16 @@ class MSBrOSsAI {
   updateControls() {
     const agent=this.models.find(m=>m.id===this.currentModel&&m.agent&&m.available);
     const pending=this.agentRun&&!this.agentClient.TERMINAL.has(this.agentRun.state);
-    const ready = agent ? !pending : this.currentModel === this.personalModel
+    const ready = this.ownNext() || (agent ? !pending : this.currentModel === this.personalModel
       ? location.origin==='https://manuelalvarez.dev'&&Boolean(this.personal?.readSession())
-      : this.currentModel===this.publicModel&&Boolean(this.publicConnection&&this.publicToken);
+      : this.currentModel===this.publicModel&&Boolean(this.publicConnection&&this.publicToken));
     const publicSelected=this.currentModel===this.publicModel&&Boolean(this.publicConnection);
     this.el.sendBtn.disabled = this.isLoading || this.composerBusy() || (!ready&&!publicSelected);
     const attach=document.getElementById('file-btn');if(attach)attach.disabled=this.isLoading||this.composerBusy()||Boolean(agent);
     const note=document.getElementById('capability-note');const catalog=document.getElementById('connected-models');if(catalog){const list=[...(this.publicConnection?.models||[]),...(this.publicConnection?.backup?.models||[])];catalog.textContent=list.length?'Modelos Free verificados: '+[...new Set(list)].map(x=>x.replace(/^@cf\//,'')).join(' · '):'No hay motor Free disponible.';}if(note)note.textContent=agent?'Tarea al agente seleccionado · sólo texto explícito':publicSelected?(this.publicToken?(this.publicConnection.lastModel?'Modelo: '+this.publicConnection.lastModel:'IA Free · lista para enviar'):'IA Free · verifica al enviar'):'Elige un modelo o agente disponible';
-    if (this.el.stitchBtn) this.el.stitchBtn.disabled = this.isLoading || this.composerBusy() || (!ready&&!publicSelected) || Boolean(agent);
+    this.refreshOwnKey?.();
+    if(this.ownNext()&&note)note.textContent='Próximo mensaje con tu clave OpenRouter Free · sin historial';
+    if (this.el.stitchBtn) this.el.stitchBtn.disabled = this.ownNext() || this.isLoading || this.composerBusy() || (!ready&&!publicSelected) || Boolean(agent);
     if(this.el.agentsRefresh)this.el.agentsRefresh.disabled=this.isLoading||this.composerBusy()||Boolean(pending);
   }
   async beginPublicVerification(){
@@ -317,6 +330,7 @@ class MSBrOSsAI {
   }
   renderAttachments(){const box=document.getElementById('attachments');if(!box)return;box.hidden=!this.attachments.length;box.replaceChildren();this.attachments.forEach((f,i)=>{const chip=document.createElement('span');chip.textContent=f.name;const btn=document.createElement('button');btn.textContent='×';btn.setAttribute('aria-label','Quitar '+f.name);btn.onclick=()=>{this.attachments.splice(i,1);this.renderAttachments();};chip.appendChild(btn);box.appendChild(chip);});}
   requireModel() {
+    if(this.ownNext())return true;
     if(this.models.some(m=>m.id===this.currentModel&&m.agent&&m.available)&&!this.agentRun)return true;
     if(this.models.some(m=>m.id===this.currentModel&&m.agent&&m.available)&&this.agentRun&&this.agentClient.TERMINAL.has(this.agentRun.state))return true;
     if (location.origin === 'https://manuelalvarez.dev' && this.currentModel === this.personalModel && this.personal?.readSession()) return true;
@@ -326,6 +340,14 @@ class MSBrOSsAI {
     return false;
   }
   async completeChat(messages,mode='chat') {
+    if(this.ownNext()){
+      document.getElementById('own-next').checked=false;
+      if(mode!=='chat')throw Error('La clave propia sólo se usa para conversación de texto.');
+      if(!window.confirm('¿Enviar exclusivamente este mensaje y los adjuntos visibles a OpenRouter Free con tu clave? No se enviará el historial.'))throw Error('Envío cancelado.');
+      const prompt=messages.filter(m=>m.role==='user').at(-1)?.content||'';
+      const result=await this.ownClient.askFree({key:this.ownKey,system:'Eres Adele, asistente de MSBross. Responde en español, de forma útil y profesional.',prompt,consent:true});
+      this.showToast('Respuesta Free: '+result.model);return result.text;
+    }
     if(this.models.some(m=>m.id===this.currentModel&&m.agent))throw Error('Los agentes sólo reciben la tarea explícita.');
     if(this.currentModel===this.personalModel)return this.personalChat(messages);
     if(this.currentModel!==this.publicModel||!this.requireModel())throw Error('Modelo público no seleccionado.');
