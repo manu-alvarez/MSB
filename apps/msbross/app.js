@@ -145,12 +145,10 @@ class MSBrOSsAI {
       try {
         this.publicClient = await import('./public-chat-client.mjs');
         this.publicConnection = await this.publicClient.connectPublic({endpoint,origin:location.origin});
-        if(this.publicConnection) this.models.push({id:this.publicModel,name:this.publicConnection.modelName||'Llama 3.3 70B público',provider:'Cloudflare Workers Free',free:true});
+        if(this.publicConnection) this.models.push({id:this.publicModel,name:this.publicConnection.modelName,provider:'Cloudflare Workers Free',free:true});
       } catch { this.publicConnection=null; }
     }
-    const link = document.getElementById('personal-access');
     if (location.origin === 'https://manuelalvarez.dev') {
-      if (link) { link.hidden=false; link.href = '../personal-ai/'; link.textContent = 'Activar sesión personal'; }
       try {
         this.personal = await import('../personal-ai/client.mjs');
         const token = this.personal.readSession();
@@ -159,10 +157,10 @@ class MSBrOSsAI {
           const timer = setTimeout(() => ctrl.abort(), 5000);
           try {
             await this.personal.verifySession(token, fetch, ctrl.signal);
-            this.models.push({ id: this.personalModel, name: 'DeepSeek personal (selección explícita)', provider: 'Sesión personal', free: true });
+            this.models.push({ id: this.personalModel, name: 'DeepSeek · conectado', provider: 'Recursos asociados', free: false });
           } finally { clearTimeout(timer); }
         }
-      } catch (e) { this.personal = null; console.warn('Personal session unavailable'); }
+      } catch (e) { this.personal = null; console.warn('Associated resource unavailable'); }
     }
     await this.loadAgentModels();
     // Populate hidden native select (for sendMessage compatibility)
@@ -179,7 +177,7 @@ class MSBrOSsAI {
       if(!this.agentClient.supportedOrigin(location.origin))return;
       this.el.agentsRefresh.hidden=false;
       const agents=await this.agentClient.listAgents({origin:location.origin});
-      this.agentModels=agents.map(a=>({id:'agent/'+a.id,agent:a.id,name:a.name,description:a.description,reason:a.reason,available:a.available,provider:'Agentes OpenBot autorizados',free:false}));
+      this.agentModels=agents.map(a=>({id:'agent/'+a.id,agent:a.id,name:a.name,description:a.description,reason:a.reason,available:a.available,provider:'Agentes OpenBot conectados',free:false}));
       this.models.push(...this.agentModels);
     }catch{this.agentModels=[];}
   }
@@ -191,7 +189,7 @@ class MSBrOSsAI {
     if(this.currentModel?.startsWith('agent/')&&!this.models.some(m=>m.id===this.currentModel&&m.available))await this.switchModel(null);
     this.rebuildModels();this.updateControls();
     this.el.agentsRefresh.disabled=false;
-    if(!this.agentModels.length)this.showToast('No hay una sesión de agentes disponible en este navegador.');
+    if(!this.agentModels.length)this.showToast('No hay agentes adicionales conectados en este dispositivo.');
   }
   rebuildModels(){
     this.el.modelSelect.innerHTML = '<option value="">Seleccionar modelo</option>';
@@ -204,7 +202,7 @@ class MSBrOSsAI {
     // Build visual custom picker
     this.initPicker(this.models);
     const available=this.agentModels.filter(m=>m.available).length;
-    this.el.statusBadge.textContent = available ? 'IA · '+available+' agentes disponibles' : this.publicConnection ? 'IA pública disponible' : this.models.some(m=>m.available!==false) ? 'SESIÓN PERSONAL DISPONIBLE · elige el modelo' : 'BACKEND PÚBLICO NO DISPONIBLE';
+    this.el.statusBadge.textContent = available ? 'IA · '+available+' agentes disponibles' : this.publicConnection ? 'IA Free disponible' : this.models.some(m=>m.available!==false) ? 'Recursos conectados · elige el modelo' : 'IA no disponible';
     this.updateControls();
 
   }
@@ -293,7 +291,7 @@ class MSBrOSsAI {
       try{
         const widget=await this.publicClient.renderPublicChallenge(gate,this.publicConnection.sitekey,
           token=>{if(version===this.selectionVersion){this.publicToken=token;this.updateControls();}},
-          ()=>this.showToast('Verificación pública no disponible; vuelve a elegir el modelo.'));
+          ()=>this.showToast('Verificación no disponible; vuelve a elegir el motor.'),this.publicConnection.action);
         if(version===this.selectionVersion){this.publicWidget=widget;}
         else widget.remove();
       }catch(e){if(version===this.selectionVersion)this.showToast(e.message||'Verificación pública no disponible.');}
@@ -308,14 +306,14 @@ class MSBrOSsAI {
     const publicSelected=this.currentModel===this.publicModel&&Boolean(this.publicConnection);
     this.el.sendBtn.disabled = this.isLoading || this.composerBusy() || (!ready&&!publicSelected);
     const attach=document.getElementById('file-btn');if(attach)attach.disabled=this.isLoading||this.composerBusy()||Boolean(agent);
-    const note=document.getElementById('capability-note');if(note)note.textContent=agent?'Tarea al agente seleccionado · sólo texto explícito':publicSelected?(this.publicToken?'IA pública gratuita · lista para enviar':'IA pública gratuita · verifica al enviar'):'Elige un modelo o agente disponible';
+    const note=document.getElementById('capability-note');const catalog=document.getElementById('connected-models');if(catalog){const list=[...(this.publicConnection?.models||[]),...(this.publicConnection?.backup?.models||[])];catalog.textContent=list.length?'Modelos Free verificados: '+[...new Set(list)].map(x=>x.replace(/^@cf\//,'')).join(' · '):'No hay motor Free disponible.';}if(note)note.textContent=agent?'Tarea al agente seleccionado · sólo texto explícito':publicSelected?(this.publicToken?(this.publicConnection.lastModel?'Modelo: '+this.publicConnection.lastModel:'IA Free · lista para enviar'):'IA Free · verifica al enviar'):'Elige un modelo o agente disponible';
     if (this.el.stitchBtn) this.el.stitchBtn.disabled = this.isLoading || this.composerBusy() || (!ready&&!publicSelected) || Boolean(agent);
     if(this.el.agentsRefresh)this.el.agentsRefresh.disabled=this.isLoading||this.composerBusy()||Boolean(pending);
   }
   async beginPublicVerification(){
     const gate=document.getElementById('public-turnstile');if(!gate||this.publicWidget||this.verifying)return;
     this.verifying=true;const version=this.selectionVersion;gate.hidden=false;
-    try{const widget=await this.publicClient.renderPublicChallenge(gate,this.publicConnection.sitekey,token=>{if(version===this.selectionVersion){this.publicToken=token;this.updateControls();}},()=>this.showToast('No se pudo verificar.'));if(version===this.selectionVersion)this.publicWidget=widget;else widget.remove();}catch(e){this.showToast(e.message||'Verificación no disponible.');}finally{this.verifying=false;}
+    try{const widget=await this.publicClient.renderPublicChallenge(gate,this.publicConnection.sitekey,token=>{if(version===this.selectionVersion){this.publicToken=token;this.updateControls();}},()=>this.showToast('No se pudo verificar.'),this.publicConnection.action);if(version===this.selectionVersion)this.publicWidget=widget;else widget.remove();}catch(e){this.showToast(e.message||'Verificación no disponible.');}finally{this.verifying=false;}
   }
   renderAttachments(){const box=document.getElementById('attachments');if(!box)return;box.hidden=!this.attachments.length;box.replaceChildren();this.attachments.forEach((f,i)=>{const chip=document.createElement('span');chip.textContent=f.name;const btn=document.createElement('button');btn.textContent='×';btn.setAttribute('aria-label','Quitar '+f.name);btn.onclick=()=>{this.attachments.splice(i,1);this.renderAttachments();};chip.appendChild(btn);box.appendChild(chip);});}
   requireModel() {
@@ -331,16 +329,23 @@ class MSBrOSsAI {
     if(this.models.some(m=>m.id===this.currentModel&&m.agent))throw Error('Los agentes sólo reciben la tarea explícita.');
     if(this.currentModel===this.personalModel)return this.personalChat(messages);
     if(this.currentModel!==this.publicModel||!this.requireModel())throw Error('Modelo público no seleccionado.');
-    if(!window.confirm('Se enviará el texto y su contexto a la IA pública de Cloudflare. No incluyas datos personales. ¿Continuar?'))throw Error('Envío cancelado.');
+    if(!window.confirm('Se enviará el texto y su contexto al motor gratuito de Cloudflare. No incluyas datos personales. ¿Continuar?'))throw Error('Envío cancelado.');
     const token=this.publicToken;this.publicToken='';this.updateControls();
     try{
       return await this.publicClient.publicCompletion(this.publicConnection,{mode,messages:messages.filter(m=>m.role==='user'||m.role==='assistant'),turnstileToken:token,consent:true});
     }finally{this.publicWidget?.reset();}
   }
 
+  async nextFreeEngine(error){
+    if(error?.status!==429||this.currentModel!==this.publicModel||this.publicConnection?.kind!=='primary')return false;
+    const next=await this.publicClient.connectShared({origin:location.origin});if(!next)return false;
+    this.selectionVersion++;this.publicWidget?.remove();this.publicWidget=null;this.publicToken='';const gate=document.getElementById('public-turnstile');if(gate){gate.hidden=true;gate.replaceChildren();}
+    this.publicConnection=next;const entry=this.models.find(m=>m.id===this.publicModel);if(entry)entry.name=next.modelName;this.rebuildModels();this.showToast('Cuota del primer motor agotada. Respaldo Free seleccionado; revisa y vuelve a enviar si quieres. No se repitió la consulta.');return true;
+  }
+
   async personalChat(messages) {
-    if (!this.requireModel()) throw Error('Modelo personal no seleccionado');
-    if (!window.confirm('Se enviará el texto y su contexto a tu IA personal DeepSeek. ¿Continuar?')) throw Error('Envío cancelado');
+    if (!this.requireModel()) throw Error('Recurso asociado no disponible');
+    if (!window.confirm('Se enviará el texto y su contexto a DeepSeek conectado a tu cuenta. ¿Continuar?')) throw Error('Envío cancelado');
     const token = this.personal.readSession();
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 90000);
@@ -475,7 +480,7 @@ class MSBrOSsAI {
       this.el.stitchFrame.srcdoc = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; connect-src \'none\'; form-action \'none\'; base-uri \'none\'">' + code;
       this.el.stitchViewer.classList.add('open');
       this.saveConversations();
-    } catch (e) { this.showToast(e.message || 'No se pudo generar la interfaz.'); }
+    } catch (e) { if(!await this.nextFreeEngine(e))this.showToast(e.message || 'No se pudo generar la interfaz.'); }
     finally { this.isLoading = false; this.updateControls(); }
   }
 
@@ -503,7 +508,7 @@ class MSBrOSsAI {
       this.el.messages.style.display = 'flex';
       this.saveConversations();
       this.speak(answer);
-    } catch (e) { this.showToast(e.message || 'No se pudo obtener una respuesta del modelo.'); }
+    } catch (e) { if(!await this.nextFreeEngine(e))this.showToast(e.message || 'No se pudo obtener una respuesta del modelo.'); }
     finally { this.isLoading = false; this.updateControls(); }
   }
 

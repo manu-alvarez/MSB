@@ -18,7 +18,7 @@
   <link rel="manifest" href="manifest.json">
   
   <title>MSBrOSs Chat UI</title>
-  <link rel="stylesheet" href="styles.css?v=18">
+  <link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
 
@@ -31,7 +31,7 @@
     <span class="mi" id="sidebar-toggle">☰</span>
     <span class="mi" id="new-chat-btn">+ Nuevo</span>
     <div style="flex:1"></div>
-    <span class="sb" id="status-badge">Comprobando sesión</span><a id="personal-access" hidden href="https://manuelalvarez.dev/MSB/apps/msbross/" style="font-size:.75rem;color:#4fc3f7">Acceso personal asociado</a>
+    <span class="sb" id="status-badge">Comprobando recursos</span>
   </header>
 
   <div class="main">
@@ -52,7 +52,7 @@
       <!-- Welcome Hero -->
       <div class="wc" id="wc">
         <h1>MSBrOSs</h1>
-        <p class="wc-sub">Chat conversacional · dictado, texto y prototipos. Para analizar PDF o DOCX utiliza JartosDTo.</p><div class="welcome-tools" aria-label="Herramientas disponibles"><button type="button" class="welcome-action" id="welcome-models">Modelos y agentes</button><button type="button" class="welcome-action" id="welcome-attach">Adjuntar texto</button><button type="button" class="welcome-action" id="welcome-voice">Dictado</button></div>
+        <p class="wc-sub">Chat conversacional · dictado, texto y prototipos. Para analizar PDF o DOCX utiliza JartosDTo.</p><div class="welcome-tools" aria-label="Herramientas disponibles"><button type="button" class="welcome-action" id="welcome-models">Modelos y recursos</button><button type="button" class="welcome-action" id="welcome-attach">Adjuntar texto</button><button type="button" class="welcome-action" id="welcome-voice">Dictado</button></div>
       </div>
 
       <!-- Chat Messages -->
@@ -69,7 +69,7 @@
             <button id="sb" title="Enviar" disabled>➤</button>
             <input type="file" id="file-input" multiple accept=".txt,.md,.csv,.json,.log,.xml,.yaml,.yml,.html,.js,.ts,.py,.css" style="display:none">
           </div>
-          <button type="button" class="welcome-action search-trigger" id="web-search-btn" hidden>Buscar en la web</button><section class="chat-search-panel" id="web-search-panel" hidden aria-label="Búsqueda web"></section><div id="attachments" class="attachment-tray" hidden aria-live="polite"></div><p id="capability-note" class="capability-note" role="status">Comprobando recursos…</p><div class="it">
+          <button type="button" class="welcome-action search-trigger" id="web-search-btn" hidden>Buscar en la web</button><section class="chat-search-panel" id="web-search-panel" hidden aria-label="Búsqueda web"></section><div id="attachments" class="attachment-tray" hidden aria-live="polite"></div><p id="capability-note" class="capability-note" role="status">Comprobando recursos…</p><small id="connected-models" class="connected-models" aria-live="polite"></small><div class="it">
             <div class="model-picker" id="model-picker">
               <button type="button" class="mp-current" id="mp-current" aria-expanded="false" aria-label="Elegir modelos y agentes">
                 <span class="mp-icon">⬡</span>
@@ -91,7 +91,7 @@
   </div><!-- end .main -->
 
   <div class="ov" id="ov"></div>
-  <div id="public-turnstile" hidden style="position:fixed;bottom:110px;left:50%;transform:translateX(-50%);z-index:90;max-width:95vw" aria-label="Verificación de la IA pública"></div>
+  <div id="public-turnstile" hidden style="position:fixed;bottom:110px;left:50%;transform:translateX(-50%);z-index:90;max-width:95vw" aria-label="Verificación de IA"></div>
   <div class="tst" id="tst"></div>
 
   <!-- Stitch Viewer -->
@@ -130,6 +130,6 @@
     animate();
   </script>
 
-  <script src="app.js?v=18"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>
